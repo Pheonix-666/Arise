@@ -32,6 +32,7 @@ export default function RaidConsole() {
   const [currentExIndex, setCurrentExIndex] = useState(0);
   const [weightInput, setWeightInput] = useState('');
   const [repsInput, setRepsInput] = useState('');
+  const [durationInput, setDurationInput] = useState('');
   const [combo, setCombo] = useState(0);
 
   // Rest Timer State
@@ -86,6 +87,9 @@ export default function RaidConsole() {
   const currentPlannedEx = plannedExercises[currentExIndex];
   const currentEx = currentPlannedEx ? EXERCISE_BY_ID[currentPlannedEx.exerciseId] : null;
 
+  const isHold = Boolean(currentPlannedEx?.reps?.endsWith('s') || currentEx?.defaultReps?.endsWith('s'));
+  const isBodyweight = currentEx?.equipment === 'Bodyweight';
+
   // Previous PR for ghost stats
   const ghostPr = currentEx ? personalRecords[currentEx.id] : null;
 
@@ -102,19 +106,48 @@ export default function RaidConsole() {
     e.preventDefault();
     if (!currentEx) return;
 
-    const w = parseFloat(weightInput);
-    const r = parseInt(repsInput, 10);
+    if (isHold) {
+      const d = parseInt(durationInput, 10);
+      if (isNaN(d) || d <= 0) {
+        alert('Please enter a valid hold duration in seconds.');
+        return;
+      }
+      logSet({
+        exerciseId: currentEx.id,
+        durationSeconds: d,
+        reps: 0,
+        weight: 0,
+      });
+      setDurationInput('');
+    } else if (isBodyweight) {
+      const w = parseFloat(weightInput) || 0;
+      const r = parseInt(repsInput, 10);
+      if (isNaN(r) || r <= 0) {
+        alert('Please enter a valid number of repetitions.');
+        return;
+      }
+      logSet({
+        exerciseId: currentEx.id,
+        weight: w,
+        reps: r,
+      });
+      setRepsInput('');
+    } else {
+      const w = parseFloat(weightInput);
+      const r = parseInt(repsInput, 10);
 
-    if (isNaN(w) || isNaN(r) || r <= 0) {
-      alert('Please enter valid numeric values for weight and reps.');
-      return;
+      if (isNaN(w) || isNaN(r) || r <= 0) {
+        alert('Please enter valid numeric values for weight and reps.');
+        return;
+      }
+
+      logSet({
+        exerciseId: currentEx.id,
+        weight: w,
+        reps: r,
+      });
+      setRepsInput('');
     }
-
-    logSet({
-      exerciseId: currentEx.id,
-      weight: w,
-      reps: r,
-    });
 
     setCombo((c) => c + 1);
 
@@ -253,7 +286,11 @@ export default function RaidConsole() {
                     ★ BENCHMARK PR
                   </span>
                   <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#fff' }}>
-                    {ghostPr.bestWeight}kg × {ghostPr.bestReps}
+                    {ghostPr.bestDurationSeconds
+                      ? `${ghostPr.bestDurationSeconds}s HOLD`
+                      : ghostPr.bestWeight > 0
+                      ? `${ghostPr.bestWeight}kg × ${ghostPr.bestReps}`
+                      : `${ghostPr.bestReps} REPS`}
                   </div>
                 </div>
               )}
@@ -269,32 +306,49 @@ export default function RaidConsole() {
 
             {/* Set Input Form */}
             <form onSubmit={handleLogSet} style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', flexWrap: 'wrap', marginTop: '14px' }}>
-              <div style={{ flex: 1, minWidth: '100px' }}>
-                <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                  LOAD (KG)
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  placeholder="0.0"
-                  value={weightInput}
-                  onChange={(e) => setWeightInput(e.target.value)}
-                  style={{ width: '100%', padding: '10px', background: 'rgba(0,0,0,0.8)', border: '1px solid var(--border-dim)', borderRadius: '4px', color: '#fff', fontFamily: 'var(--font-mono)', fontSize: '0.9rem', outline: 'none' }}
-                />
-              </div>
+              {isHold ? (
+                <div style={{ flex: 1, minWidth: '140px' }}>
+                  <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                    HOLD DURATION (SECONDS)
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="60"
+                    value={durationInput}
+                    onChange={(e) => setDurationInput(e.target.value)}
+                    style={{ width: '100%', padding: '10px', background: 'rgba(0,0,0,0.8)', border: '1px solid var(--border-dim)', borderRadius: '4px', color: '#fff', fontFamily: 'var(--font-mono)', fontSize: '0.9rem', outline: 'none' }}
+                  />
+                </div>
+              ) : (
+                <>
+                  <div style={{ flex: 1, minWidth: '100px' }}>
+                    <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      {isBodyweight ? 'ADDED LOAD (OPTIONAL)' : 'LOAD (KG)'}
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="0.0"
+                      value={weightInput}
+                      onChange={(e) => setWeightInput(e.target.value)}
+                      style={{ width: '100%', padding: '10px', background: 'rgba(0,0,0,0.8)', border: '1px solid var(--border-dim)', borderRadius: '4px', color: '#fff', fontFamily: 'var(--font-mono)', fontSize: '0.9rem', outline: 'none' }}
+                    />
+                  </div>
 
-              <div style={{ flex: 1, minWidth: '100px' }}>
-                <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                  REPETITIONS
-                </label>
-                <input
-                  type="number"
-                  placeholder="0"
-                  value={repsInput}
-                  onChange={(e) => setRepsInput(e.target.value)}
-                  style={{ width: '100%', padding: '10px', background: 'rgba(0,0,0,0.8)', border: '1px solid var(--border-dim)', borderRadius: '4px', color: '#fff', fontFamily: 'var(--font-mono)', fontSize: '0.9rem', outline: 'none' }}
-                />
-              </div>
+                  <div style={{ flex: 1, minWidth: '100px' }}>
+                    <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      REPETITIONS
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="0"
+                      value={repsInput}
+                      onChange={(e) => setRepsInput(e.target.value)}
+                      style={{ width: '100%', padding: '10px', background: 'rgba(0,0,0,0.8)', border: '1px solid var(--border-dim)', borderRadius: '4px', color: '#fff', fontFamily: 'var(--font-mono)', fontSize: '0.9rem', outline: 'none' }}
+                    />
+                  </div>
+                </>
+              )}
 
               <button
                 type="submit"
@@ -330,8 +384,16 @@ export default function RaidConsole() {
                       style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '3px', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.06)', fontFamily: 'var(--font-mono)', fontSize: 'clamp(0.65rem, 2.4vw, 0.75rem)', gap: '4px' }}
                     >
                       <span style={{ color: 'var(--cyan-primary)', fontWeight: 800, whiteSpace: 'nowrap' }}>SET {idx + 1}</span>
-                      <span style={{ color: '#fff', fontWeight: 700, whiteSpace: 'nowrap' }}>{s.weight ?? 0} kg × {s.reps ?? 0}</span>
-                      <span style={{ color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>{(s.weight || 0) * (s.reps || 0)} kg</span>
+                      <span style={{ color: '#fff', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                        {s.durationSeconds
+                          ? `${s.durationSeconds}s Hold`
+                          : s.weight && s.weight > 0
+                          ? `${s.weight} kg × ${s.reps}`
+                          : `${s.reps ?? 0} reps`}
+                      </span>
+                      <span style={{ color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
+                        {s.durationSeconds ? `${s.durationSeconds}s` : `${(s.weight || 0) * (s.reps || 0)} kg`}
+                      </span>
                       <button
                         onClick={() => removeSet(s.setIndex)}
                         style={{ color: 'rgba(255,100,120,0.7)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' }}

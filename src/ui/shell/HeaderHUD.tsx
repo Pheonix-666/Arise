@@ -3,7 +3,8 @@
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import { useStore } from '@/store/useStore';
-import { RANK_THRESHOLDS, XP_PER_LEVEL } from '@/types';
+import { RANK_THRESHOLDS } from '@/types';
+import { xpForLevel } from '@/utils/xpEngine';
 import { Volume2, VolumeX, RotateCcw, Sparkles } from 'lucide-react';
 
 export default function HeaderHUD() {
@@ -18,7 +19,8 @@ export default function HeaderHUD() {
   const currentRankInfo = RANK_THRESHOLDS.find((r) => r.rank === user.rank) || RANK_THRESHOLDS[0];
   const nextRankInfo = RANK_THRESHOLDS.find((r) => r.minLevel > user.level);
 
-  const xpPercent = Math.min(100, Math.floor((user.xp / XP_PER_LEVEL) * 100));
+  const maxLevelXp = xpForLevel(user.level);
+  const xpPercent = Math.min(100, Math.floor((user.xp / maxLevelXp) * 100));
 
   const handleReset = () => {
     if (confirm('SYSTEM WARNING: Reset all hunter progression, quest logs, and workout records to factory calibration?')) {
@@ -90,7 +92,7 @@ export default function HeaderHUD() {
             EXP CALIBRATION
           </span>
           <span style={{ color: 'var(--cyan-primary)', fontWeight: 800 }}>
-            {user.xp} / {XP_PER_LEVEL} ({xpPercent}%)
+            {user.xp} / {maxLevelXp} ({xpPercent}%)
           </span>
         </div>
         <div className="mobile-exp-track">

@@ -132,6 +132,7 @@ export interface WorkoutSession {
   totalXp: number;
   prsHit: string[];         // exerciseIds
   synced: boolean;
+  programWeek?: number;
 }
 
 // ── Personal Records ────────────────────────────────────────────
@@ -139,6 +140,7 @@ export interface PersonalRecord {
   exerciseId: string;
   bestWeight: number;
   bestReps: number;
+  bestDurationSeconds?: number;
   achievedDate: string;     // ISO date
   oneRepMax?: number;       // Epley formula: weight × (1 + reps/30)
 }

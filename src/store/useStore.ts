@@ -11,14 +11,14 @@ import {
   SetLog,
   HunterRank,
   ShadowSoldier,
-  XP_PER_LEVEL,
   getRankForLevel,
   TaskDifficulty,
   StatBlock,
   Stat,
   FinishWorkoutResult,
 } from '../types';
-import { applyStatXp, buildUpdatedPrs, calculateSessionXp, checkLevelUp } from '../utils/xpEngine';
+import { applyStatXp, buildUpdatedPrs, calculateSessionXp } from '../utils/xpEngine';
+import { awardProgress } from '../engine/progress';
 import { PROGRAM_BY_ID } from '../data/programs';
 import { systemSound } from '../utils/sound';
 
@@ -40,16 +40,13 @@ const SHADOW_TITLES = [
 
 export function generateShadowSoldier(
   userRank: HunterRank,
-  sourceType: 'PR' | 'ProgramClear' | 'Chance' | 'Awakening'
+  sourceType: 'PR' | 'ProgramClear' | 'Chance'
 ): ShadowSoldier {
   const RANKS: HunterRank[] = ['E', 'D', 'C', 'B', 'A', 'S'];
   const userRankIdx = Math.max(0, RANKS.indexOf(userRank));
 
-  // Chance of pulling 1 or 2 tiers above user's rank (capped at 'S')
   let tier = userRank;
-  if (sourceType === 'Awakening') {
-    tier = Math.random() < 0.6 ? 'S' : 'A';
-  } else if (Math.random() < 0.15 && userRankIdx < RANKS.length - 1) {
+  if (Math.random() < 0.15 && userRankIdx < RANKS.length - 1) {
     tier = RANKS[Math.min(userRankIdx + 1, RANKS.length - 1)];
   }
 
@@ -60,7 +57,7 @@ export function generateShadowSoldier(
     id: shadowId,
     name: `Shadow ${randomTitle}`,
     tier,
-    sourceType: sourceType === 'Awakening' ? 'Chance' : sourceType,
+    sourceType,
     extractedAt: Date.now(),
     power: (RANKS.indexOf(tier) + 1) * 200 + Math.floor(Math.random() * 80),
   };
@@ -74,6 +71,11 @@ export const DIFFICULTY_XP: Record<TaskDifficulty, number> = {
   A: 750,
   S: 1500,
 };
+
+// ── Empty Seeds for Honest Baseline ──────────────────────────
+export const SEED_QUESTS: Quest[] = [];
+export const SEED_PRS: Record<string, PersonalRecord> = {};
+export const SEED_SESSIONS: WorkoutSession[] = [];
 
 const DEFAULT_USER: UserProfile = {
   uid: 'hunter_01',
@@ -141,11 +143,54 @@ export interface AppState {
   finishWorkout: () => FinishWorkoutResult;
   cancelWorkout: () => void;
 
-  // Monarch Awakening
-  summonAwakeningShadow: () => ShadowSoldier;
-
   // Reset
   resetToDefaults: () => void;
+}
+
+// ── Consecutive Streak Calculator ────────────────────────────
+export function calculateStreaks(sessionDates: string[]): { currentStreak: number; longestStreak: number } {
+  if (!sessionDates || sessionDates.length === 0) {
+    return { currentStreak: 0, longestStreak: 0 };
+  }
+
+  const uniqueDays = Array.from(
+    new Set(
+      sessionDates
+        .map((d) => d.slice(0, 10))
+        .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    )
+  ).sort();
+
+  if (uniqueDays.length === 0) {
+    return { currentStreak: 0, longestStreak: 0 };
+  }
+
+  let longest = 1;
+  let running = 1;
+
+  for (let i = 1; i < uniqueDays.length; i++) {
+    const prev = new Date(uniqueDays[i - 1]).getTime();
+    const curr = new Date(uniqueDays[i]).getTime();
+    const diff = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+
+    if (diff === 1) {
+      running += 1;
+      if (running > longest) longest = running;
+    } else if (diff > 1) {
+      running = 1;
+    }
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const latestStr = uniqueDays[uniqueDays.length - 1];
+  const todayMs = new Date(todayStr).getTime();
+  const latestMs = new Date(latestStr).getTime();
+  const gap = Math.round((todayMs - latestMs) / (1000 * 60 * 60 * 24));
+
+  // Streak resets after a 2+ day gap
+  const currentStreak = gap <= 1 ? running : 0;
+
+  return { currentStreak, longestStreak: longest };
 }
 
 export const useStore = create<AppState>()(
@@ -165,7 +210,7 @@ export const useStore = create<AppState>()(
       pendingSummary: null,
       setPendingSummary: (summary) => set({ pendingSummary: summary }),
 
-      quests: [],
+      quests: SEED_QUESTS,
       addQuest: (title, description, difficulty) => {
         const newQuest: Quest = {
           id: `quest_${Date.now()}`,
@@ -186,22 +231,43 @@ export const useStore = create<AppState>()(
         if (!quest || quest.completed) return;
 
         systemSound.playQuestComplete();
-        const xpEarned = quest.xpReward;
-        const { newLevel, newXp } = checkLevelUp(state.user.level, state.user.xp, xpEarned, XP_PER_LEVEL);
-        const newRank = getRankForLevel(newLevel).rank;
 
-        if (newLevel > state.user.level) {
+        // Unified reward pipeline
+        const progress = awardProgress({
+          source: 'quest',
+          baseXp: quest.xpReward,
+          verification: 'manual',
+          currentLevel: state.user.level,
+          currentXp: state.user.xp,
+        });
+
+        if (progress.leveledUp) {
           setTimeout(() => systemSound.playLevelUp(), 400);
         }
+
+        // Shadows from level milestones (every 5 levels)
+        let milestoneShadow: ShadowSoldier | null = null;
+        if (Math.floor(progress.newLevel / 5) > Math.floor(state.user.level / 5)) {
+          milestoneShadow = generateShadowSoldier(progress.newRank, 'Chance');
+          milestoneShadow.name = `Shadow Commander (Lv.${progress.newLevel})`;
+        }
+
+        const shadowRoster = milestoneShadow
+          ? [milestoneShadow, ...(state.fitnessProfile.shadowRoster || [])]
+          : state.fitnessProfile.shadowRoster || [];
 
         set({
           quests: state.quests.map((q) => (q.id === id ? { ...q, completed: true } : q)),
           user: {
             ...state.user,
-            xp: newXp,
-            totalXp: state.user.totalXp + xpEarned,
-            level: newLevel,
-            rank: newRank,
+            xp: progress.newXp,
+            totalXp: state.user.totalXp + progress.effectiveXp,
+            level: progress.newLevel,
+            rank: progress.newRank,
+          },
+          fitnessProfile: {
+            ...state.fitnessProfile,
+            shadowRoster,
           },
         });
       },
@@ -212,8 +278,8 @@ export const useStore = create<AppState>()(
       },
 
       fitnessProfile: DEFAULT_FITNESS_PROFILE,
-      sessions: [],
-      personalRecords: {},
+      sessions: SEED_SESSIONS,
+      personalRecords: SEED_PRS,
       activeSession: {
         isActive: false,
         startTime: 0,
@@ -263,11 +329,28 @@ export const useStore = create<AppState>()(
           completedAt: Date.now(),
         };
 
-        const currentPr = setLog.weight && setLog.reps ? state.personalRecords[setLog.exerciseId] : null;
-        const prevBest = (currentPr?.bestWeight || 0) * (currentPr?.bestReps || 0);
-        const thisScore = (setLog.weight || 0) * (setLog.reps || 0);
+        const currentPr = state.personalRecords[setLog.exerciseId];
+        let hitPr = false;
 
-        if (thisScore > prevBest && prevBest > 0) {
+        if (setLog.durationSeconds && (!setLog.reps || setLog.reps === 0)) {
+          const prevDuration = currentPr?.bestDurationSeconds ?? 0;
+          if (setLog.durationSeconds > prevDuration && prevDuration > 0) {
+            hitPr = true;
+          }
+        } else if (!setLog.weight || setLog.weight === 0) {
+          const prevReps = currentPr?.bestWeight === 0 ? currentPr.bestReps : 0;
+          if ((setLog.reps || 0) > prevReps && prevReps > 0) {
+            hitPr = true;
+          }
+        } else {
+          const prevBest = (currentPr?.bestWeight || 0) * (currentPr?.bestReps || 0);
+          const thisScore = (setLog.weight || 0) * (setLog.reps || 0);
+          if (thisScore > prevBest && prevBest > 0) {
+            hitPr = true;
+          }
+        }
+
+        if (hitPr) {
           systemSound.playBossKill();
         } else {
           systemSound.playClick();
@@ -306,62 +389,90 @@ export const useStore = create<AppState>()(
         const durationSeconds = Math.max(1, Math.round((endTime - state.activeSession.startTime) / 1000));
         const dateStr = new Date().toISOString();
 
-        // 1. Calculate XP
+        // 1. Calculate XP from sets
         const { statXp, totalXp, prsHit } = calculateSessionXp(
           state.activeSession.sets,
           state.personalRecords
         );
 
-        // 2. Gate clear bonus
+        // 2. Gate clear logic:
+        // Count completed training days (not rest days) in program week
         const activeProg = state.activeSession.programId ? PROGRAM_BY_ID[state.activeSession.programId] : null;
-        const daysPerWeek = activeProg ? activeProg.daysPerWeek : 3;
-        const nextDayIndex = state.fitnessProfile.currentProgramDayIndex + 1;
+        const currentWeek = state.fitnessProfile.currentProgramWeek;
+
         let bonusXp = 0;
+        let newProgramWeek = currentWeek;
+        let newDayIndex = state.fitnessProfile.currentProgramDayIndex + 1;
+        let weekClearShadow: ShadowSoldier | null = null;
         let lastGateClearWeek = state.fitnessProfile.lastGateClearWeek;
 
-        if (nextDayIndex > 0 && nextDayIndex % daysPerWeek === 0) {
-          const weekKey = `P_${state.activeSession.programId || 'custom'}_W${state.fitnessProfile.currentProgramWeek}`;
-          if (lastGateClearWeek !== weekKey) {
-            bonusXp = 500;
-            lastGateClearWeek = weekKey;
+        if (activeProg && state.activeSession.sets.length > 0) {
+          const trainingDaysInProgram = activeProg.days.filter((d) => !d.isRestDay).length || 3;
+          
+          // Sessions already completed this week
+          const priorSessionsThisWeek = state.sessions.filter(
+            (s) => s.programId === activeProg.id && s.programWeek === currentWeek && s.sets.length > 0
+          );
+          const completedTrainingDaysThisWeek = priorSessionsThisWeek.length + 1;
+
+          if (completedTrainingDaysThisWeek >= trainingDaysInProgram) {
+            const weekKey = `P_${activeProg.id}_W${currentWeek}`;
+            if (lastGateClearWeek !== weekKey) {
+              // Bonus is 25% of that week's total XP
+              const priorWeekXp = priorSessionsThisWeek.reduce((sum, s) => sum + s.totalXp, 0);
+              bonusXp = Math.round((priorWeekXp + totalXp) * 0.25);
+              newProgramWeek = currentWeek + 1;
+              newDayIndex = 0;
+              lastGateClearWeek = weekKey;
+              weekClearShadow = generateShadowSoldier(state.user.rank, 'ProgramClear');
+            }
           }
         }
 
-        const grandTotalXp = Math.max(50, totalXp + bonusXp);
+        // Sessions with zero sets earn 0 XP
+        const grandTotalXp = state.activeSession.sets.length === 0 ? 0 : totalXp + bonusXp;
 
-        // 3. Shadow Extraction Check
+        // 3. Unified reward pipeline (workouts logged manually use 'manual')
+        const progress = awardProgress({
+          source: 'workout',
+          baseXp: grandTotalXp,
+          statXp,
+          verification: 'manual',
+          currentLevel: state.user.level,
+          currentXp: state.user.xp,
+        });
+
+        // 4. Shadow Extraction:
+        // Only from PRs, week clears, and level milestones (every 5 levels)
         let extractedShadow: ShadowSoldier | null = null;
         if (prsHit.length > 0) {
-          extractedShadow = generateShadowSoldier(state.user.rank, 'PR');
-        } else if (state.activeSession.programId) {
-          extractedShadow = generateShadowSoldier(state.user.rank, 'ProgramClear');
-        } else if (Math.random() < 0.25) {
-          extractedShadow = generateShadowSoldier(state.user.rank, 'Chance');
+          extractedShadow = generateShadowSoldier(progress.newRank, 'PR');
+        } else if (weekClearShadow) {
+          extractedShadow = weekClearShadow;
+        } else if (Math.floor(progress.newLevel / 5) > Math.floor(state.user.level / 5)) {
+          extractedShadow = generateShadowSoldier(progress.newRank, 'Chance');
+          extractedShadow.name = `Shadow Commander (Lv.${progress.newLevel})`;
         }
 
         const updatedShadowRoster = extractedShadow
           ? [extractedShadow, ...(state.fitnessProfile.shadowRoster || [])]
           : state.fitnessProfile.shadowRoster || [];
 
-        // 4. Update PRs
+        // 5. Update PRs
         const newPrs = buildUpdatedPrs(state.personalRecords, state.activeSession.sets, dateStr);
 
-        // 5. Update Stats & Levels
+        // 6. Update Stats
         const { newStats, newProgress } = applyStatXp(
           state.fitnessProfile.stats,
           state.fitnessProfile.statXpProgress,
           statXp
         );
 
-        const { newLevel, newXp } = checkLevelUp(
-          state.user.level,
-          state.user.xp,
-          grandTotalXp,
-          XP_PER_LEVEL
-        );
-
-        const leveledUp = newLevel > state.user.level;
-        const newRank = getRankForLevel(newLevel).rank;
+        // 7. Calculate Streaks
+        const allSessionDates = state.activeSession.sets.length > 0
+          ? [dateStr, ...state.sessions.map((s) => s.date)]
+          : state.sessions.map((s) => s.date);
+        const { currentStreak, longestStreak } = calculateStreaks(allSessionDates);
 
         const sessionId = `ws_${Date.now()}`;
         const newSession: WorkoutSession = {
@@ -369,6 +480,7 @@ export const useStore = create<AppState>()(
           date: dateStr,
           programId: state.activeSession.programId,
           programDayName: state.activeSession.dayName,
+          programWeek: currentWeek,
           sets: state.activeSession.sets,
           durationSeconds,
           xpEarned: statXp,
@@ -379,7 +491,7 @@ export const useStore = create<AppState>()(
 
         if (prsHit.length > 0) {
           systemSound.playBossKill();
-        } else if (leveledUp) {
+        } else if (progress.leveledUp) {
           systemSound.playLevelUp();
         } else {
           systemSound.playQuestComplete();
@@ -391,25 +503,36 @@ export const useStore = create<AppState>()(
           activeSession: { isActive: false, startTime: 0, sets: [] },
           user: {
             ...state.user,
-            xp: newXp,
-            totalXp: state.user.totalXp + grandTotalXp,
-            level: newLevel,
-            rank: newRank,
+            xp: progress.newXp,
+            totalXp: state.user.totalXp + progress.effectiveXp,
+            level: progress.newLevel,
+            rank: progress.newRank,
           },
           fitnessProfile: {
             ...state.fitnessProfile,
             stats: newStats,
             statXpProgress: newProgress,
-            lifetimeFitnessXp: state.fitnessProfile.lifetimeFitnessXp + grandTotalXp,
-            totalSessionsLogged: state.fitnessProfile.totalSessionsLogged + 1,
-            currentProgramDayIndex: nextDayIndex,
-            lastSessionDate: dateStr,
+            lifetimeFitnessXp: state.fitnessProfile.lifetimeFitnessXp + progress.effectiveXp,
+            totalSessionsLogged: state.activeSession.sets.length > 0
+              ? state.fitnessProfile.totalSessionsLogged + 1
+              : state.fitnessProfile.totalSessionsLogged,
+            currentProgramWeek: newProgramWeek,
+            currentProgramDayIndex: newDayIndex,
+            currentStreak,
+            longestStreak,
+            lastSessionDate: state.activeSession.sets.length > 0 ? dateStr : state.fitnessProfile.lastSessionDate,
             shadowRoster: updatedShadowRoster,
             lastGateClearWeek,
           },
         });
 
-        return { sessionId, prsHit, totalXp: grandTotalXp, extractedShadow, leveledUp };
+        return {
+          sessionId,
+          prsHit,
+          totalXp: grandTotalXp,
+          extractedShadow,
+          leveledUp: progress.leveledUp,
+        };
       },
 
       cancelWorkout: () => {
@@ -417,18 +540,6 @@ export const useStore = create<AppState>()(
         set({
           activeSession: { isActive: false, startTime: 0, sets: [] },
         });
-      },
-
-      summonAwakeningShadow: () => {
-        systemSound.playAriseResonance();
-        const soldier = generateShadowSoldier(get().user.rank, 'Awakening');
-        set((prev) => ({
-          fitnessProfile: {
-            ...prev.fitnessProfile,
-            shadowRoster: [soldier, ...(prev.fitnessProfile.shadowRoster || [])],
-          },
-        }));
-        return soldier;
       },
 
       resetToDefaults: () => {
@@ -446,7 +557,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'arise_system_store_v2',
-      version: 4,
+      version: 3,
       migrate: (persistedState: unknown, version: number) => {
         try {
           if (!persistedState || typeof persistedState !== 'object') {
@@ -463,7 +574,7 @@ export const useStore = create<AppState>()(
           }
 
           const rawState = persistedState as Record<string, unknown>;
-          let state = rawState;
+          let state = { ...rawState };
 
           if (version < 3) {
             // 1. Remove seeded session 'ws_demo_1'
@@ -474,7 +585,7 @@ export const useStore = create<AppState>()(
               (s): s is WorkoutSession => Boolean(s && s.id !== 'ws_demo_1')
             );
 
-            // 2. PR exercise ids filter: remove 'bench_press', 'squat', 'deadlift' ONLY if achievedDate matches no real session
+            // 2. PR exercise ids filter: remove 'bench_press', 'squat', 'deadlift' if not backed by a real session
             const seededPrIds = new Set(['bench_press', 'squat', 'deadlift']);
             const rawPrs = rawState.personalRecords as Record<string, PersonalRecord> | undefined;
             const personalRecords: Record<string, PersonalRecord> = {};
@@ -485,8 +596,9 @@ export const useStore = create<AppState>()(
                 if (seededPrIds.has(key)) {
                   const prDate = pr.achievedDate;
                   const matchesRealSession = sessions.some((s) => {
-                    if (!s.date || !prDate) return false;
-                    return s.date === prDate || s.date.startsWith(prDate) || prDate.startsWith(s.date);
+                    const hasExercise = s.sets?.some((set) => set.exerciseId === key);
+                    const matchesDate = s.date && prDate && (s.date === prDate || s.date.startsWith(prDate) || prDate.startsWith(s.date));
+                    return hasExercise || matchesDate;
                   });
                   if (!matchesRealSession) {
                     continue; // drop seeded PR
@@ -515,100 +627,15 @@ export const useStore = create<AppState>()(
               (sh): sh is ShadowSoldier => Boolean(sh && !seededShadowIds.has(sh.id))
             );
 
-            // 5. Recompute from what remains
-            const totalSessionsLogged = sessions.length;
-            const lifetimeFitnessXp = sessions.reduce((sum, s) => sum + (s.totalXp || 0), 0);
-
-            // Stats and statXpProgress from baseline 10 plus sum of session xpEarned via applyStatXp
-            const earnedStatXpTotals: Partial<Record<Stat, number>> = {
-              STR: 0,
-              VIT: 0,
-              AGI: 0,
-              SENSE: 0,
-            };
-            for (const session of sessions) {
-              if (session.xpEarned) {
-                for (const [statKey, xpVal] of Object.entries(session.xpEarned)) {
-                  if (typeof xpVal === 'number') {
-                    const sk = statKey as Stat;
-                    earnedStatXpTotals[sk] = (earnedStatXpTotals[sk] || 0) + xpVal;
-                  }
-                }
-              }
-            }
-            const baselineStats: StatBlock = { STR: 10, VIT: 10, AGI: 10, SENSE: 10 };
-            const baselineProgress: StatBlock = { STR: 0, VIT: 0, AGI: 0, SENSE: 0 };
-            const { newStats, newProgress } = applyStatXp(
-              baselineStats,
-              baselineProgress,
-              earnedStatXpTotals
-            );
-
-            // user.totalXp from sessions plus completed quests
-            const completedQuestXp = quests
-              .filter((q) => q.completed)
-              .reduce((sum, q) => sum + (q.xpReward || 0), 0);
-            const totalUserXp = lifetimeFitnessXp + completedQuestXp;
-
-            // user level/xp/rank from totalXp via checkLevelUp
-            const { newLevel, newXp } = checkLevelUp(1, 0, totalUserXp, XP_PER_LEVEL);
-            const newRank = getRankForLevel(newLevel).rank;
-
-            const rawUser = rawState.user as Partial<UserProfile> | undefined;
-
-            const updatedUser: UserProfile = {
-              uid: rawUser?.uid || DEFAULT_USER.uid,
-              displayName:
-                rawUser?.displayName && rawUser.displayName !== 'Sung Jin-Woo'
-                  ? rawUser.displayName
-                  : DEFAULT_USER.displayName,
-              level: newLevel,
-              xp: newXp,
-              totalXp: totalUserXp,
-              rank: newRank,
-              createdAt: rawUser?.createdAt || DEFAULT_USER.createdAt,
-            };
-
-            const updatedFitnessProfile: UserFitnessProfile = {
-              activeProgramId: rawFitness?.activeProgramId || DEFAULT_FITNESS_PROFILE.activeProgramId,
-              currentProgramWeek: rawFitness?.currentProgramWeek ?? DEFAULT_FITNESS_PROFILE.currentProgramWeek,
-              currentProgramDayIndex: rawFitness?.currentProgramDayIndex ?? DEFAULT_FITNESS_PROFILE.currentProgramDayIndex,
-              currentStreak: 0,
-              longestStreak: 0,
-              lastSessionDate: rawFitness?.lastSessionDate,
-              totalSessionsLogged,
-              lifetimeFitnessXp,
-              stats: newStats,
-              statXpProgress: newProgress,
-              shadowRoster,
-              lastGateClearWeek: rawFitness?.lastGateClearWeek,
-            };
-
             state = {
               ...state,
-              user: updatedUser,
-              fitnessProfile: updatedFitnessProfile,
-              quests,
               sessions,
               personalRecords,
-              activeSession: { isActive: false, startTime: 0, sets: [] },
-            };
-          }
-
-          if (version < 4) {
-            const { activeMode: _rootMode, ...restState } = state;
-            let cleanUser = DEFAULT_USER;
-            if (restState.user && typeof restState.user === 'object') {
-              const { activeMode: _userMode, ...rawUserClean } = restState.user as Record<string, unknown>;
-              cleanUser = {
-                ...DEFAULT_USER,
-                ...rawUserClean,
-              } as UserProfile;
-            }
-            state = {
-              ...restState,
-              user: cleanUser,
-              pendingSummary: null,
+              quests,
+              fitnessProfile: {
+                ...(rawFitness || DEFAULT_FITNESS_PROFILE),
+                shadowRoster,
+              },
             };
           }
 

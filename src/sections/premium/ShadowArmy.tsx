@@ -10,22 +10,12 @@ import {
 } from 'lucide-react';
 
 export default function ShadowArmy() {
-  const { fitnessProfile, summonAwakeningShadow } = useStore();
+  const { fitnessProfile } = useStore();
   const [extractedToast, setExtractedToast] = useState<ShadowSoldier | null>(null);
-  const [isSummoning, setIsSummoning] = useState(false);
 
   const roster = fitnessProfile.shadowRoster || [];
   const eliteCount = roster.filter((s) => s.tier === 'S' || s.tier === 'A').length;
   const totalPower = roster.reduce((sum, s) => sum + (s.power || 300), 0);
-
-  const handleSummon = () => {
-    setIsSummoning(true);
-    setTimeout(() => {
-      const soldier = summonAwakeningShadow();
-      setExtractedToast(soldier);
-      setIsSummoning(false);
-    }, 800);
-  };
 
   return (
     <div style={{ width: '100%' }}>
@@ -46,17 +36,16 @@ export default function ShadowArmy() {
             As the Monarch of Shadows, the boundary between life and death bends to your command. Souls extracted from defeated foes transcend mortality to serve in your eternal army.
           </p>
 
-          {/* Summoning Ritual Button */}
-          <div style={{ marginTop: '20px' }}>
-            <button
-              onClick={handleSummon}
-              disabled={isSummoning}
-              className="btn-cyber-crimson arise-card"
-              style={{ padding: '12px 14px', fontSize: 'clamp(0.72rem, 3.2vw, 0.88rem)', width: '100%' }}
-            >
-              <Skull size={18} />
-              {isSummoning ? 'CHANNELING MANA INTO THE VOID...' : '🌑 ARISE (일어나라) — SUMMON SHADOW_'}
-            </button>
+          {/* How to Extract Shadows */}
+          <div style={{ marginTop: '20px', padding: '14px', borderRadius: '4px', background: 'rgba(0,0,0,0.6)', border: '1px solid var(--border-dim)', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--purple-secondary)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+              <Skull size={15} /> HOW TO EXTRACT SHADOWS
+            </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.78rem', color: 'var(--text-dim)' }}>
+              <div>• <strong style={{ color: '#fff' }}>Boss Kills (PRs):</strong> Shatter an existing Personal Record during a gate raid.</div>
+              <div>• <strong style={{ color: '#fff' }}>Gate Week Clears:</strong> Complete all scheduled training days in your program week.</div>
+              <div>• <strong style={{ color: '#fff' }}>Milestone Ascension:</strong> Extract elite commanders at every 5-level threshold (Lv. 5, 10, 15...).</div>
+            </div>
           </div>
         </div>
       </div>
