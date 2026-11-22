@@ -25,26 +25,26 @@ export default function ShadowArmy() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--purple-secondary)', boxShadow: '0 0 8px var(--purple-secondary)' }} />
             <span style={{ color: 'var(--purple-secondary)', fontWeight: 800, letterSpacing: '1px' }}>
-              [ DOMAIN OF THE SHADOW MONARCH // RESTRICTED ]
+              [ SHADOW MONARCH DOMAIN ]
             </span>
           </div>
 
-          <h2 style={{ fontSize: '2rem', fontWeight: 900, color: '#fff', letterSpacing: '1px' }} className="glow-purple">
+          <h2 style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fff', letterSpacing: '1px' }} className="glow-purple">
             THE SHADOW THRONE
           </h2>
-          <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.82rem', color: 'var(--text-dim)', marginTop: '8px', lineHeight: 1.6 }}>
-            As the Monarch of Shadows, the boundary between life and death bends to your command. Souls extracted from defeated foes transcend mortality to serve in your eternal army.
+          <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--cyan-primary)', marginTop: '4px', fontWeight: 700 }}>
+            &quot;ARISE.&quot; — Command the army of the dead.
           </p>
 
           {/* How to Extract Shadows */}
-          <div style={{ marginTop: '20px', padding: '14px', borderRadius: '4px', background: 'rgba(0,0,0,0.6)', border: '1px solid var(--border-dim)', fontFamily: 'var(--font-mono)' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--purple-secondary)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-              <Skull size={15} /> HOW TO EXTRACT SHADOWS
+          <div style={{ marginTop: '16px', padding: '12px 14px', borderRadius: '4px', background: 'rgba(0,0,0,0.6)', border: '1px solid var(--border-dim)', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--purple-secondary)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+              <Skull size={14} /> EXTRACTION PROTOCOL
             </span>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.78rem', color: 'var(--text-dim)' }}>
-              <div>• <strong style={{ color: '#fff' }}>Boss Kills (PRs):</strong> Shatter an existing Personal Record during a gate raid.</div>
-              <div>• <strong style={{ color: '#fff' }}>Gate Week Clears:</strong> Complete all scheduled training days in your program week.</div>
-              <div>• <strong style={{ color: '#fff' }}>Milestone Ascension:</strong> Extract elite commanders at every 5-level threshold (Lv. 5, 10, 15...).</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem', color: 'var(--text-dim)' }}>
+              <div>• <strong style={{ color: '#fff' }}>PR Breached:</strong> Set a new PR during a gate raid.</div>
+              <div>• <strong style={{ color: '#fff' }}>Gate Cleared:</strong> Complete all scheduled days in your week.</div>
+              <div>• <strong style={{ color: '#fff' }}>Ascension:</strong> Extract commanders every 5 levels (Lv.5, 10, 15...).</div>
             </div>
           </div>
         </div>
@@ -78,32 +78,23 @@ export default function ShadowArmy() {
       {/* Army Overview Metrics */}
       <div className="army-overview-grid">
         <div className="cyber-panel army-stat-card">
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block' }}>TOTAL SHADOW WARRIORS</span>
-          <span style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fff', display: 'block', marginTop: '4px' }}>
+          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', fontWeight: 700 }}>WARRIORS</span>
+          <span style={{ fontSize: '1.6rem', fontWeight: 900, color: '#fff', display: 'block', marginTop: '2px' }}>
             {roster.length}
           </span>
-          <span style={{ fontSize: '0.7rem', color: 'var(--cyan-primary)', marginTop: '2px', display: 'block' }}>
-            Under Monarch Command
-          </span>
         </div>
 
         <div className="cyber-panel army-stat-card">
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block' }}>ELITE COMMANDERS</span>
-          <span style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--purple-secondary)', display: 'block', marginTop: '4px' }} className="glow-purple">
+          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', fontWeight: 700 }}>ELITES</span>
+          <span style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--purple-secondary)', display: 'block', marginTop: '2px' }} className="glow-purple">
             {eliteCount}
           </span>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-            S-Rank & A-Rank Guardians
-          </span>
         </div>
 
         <div className="cyber-panel army-stat-card">
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block' }}>COMBAT POWER (CP)</span>
-          <span style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--amber-gold)', display: 'block', marginTop: '4px' }} className="glow-gold">
+          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', fontWeight: 700 }}>POWER</span>
+          <span style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--amber-gold)', display: 'block', marginTop: '2px' }} className="glow-gold">
             {totalPower.toLocaleString()} CP
-          </span>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-            Cumulative Shadow Force
           </span>
         </div>
       </div>

@@ -14,8 +14,8 @@ export default function Records() {
 
   return (
     <div style={{ width: '100%' }}>
-      <div style={{ padding: '14px', background: 'rgba(0,0,0,0.5)', borderRadius: '6px', border: '1px solid var(--border-dim)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-dim)', marginBottom: '20px' }}>
-        Records of maximum human output. Each personal record surpassed slays a dungeon boss and strengthens your connection with the Shadow Realm.
+      <div style={{ padding: '10px 14px', background: 'rgba(0,0,0,0.5)', borderRadius: '4px', border: '1px solid var(--border-dim)', fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--amber-gold)', marginBottom: '14px', fontWeight: 700 }}>
+        [ RECORDS OF POWER ] Shatter PRs to slay dungeon bosses and extract shadows.
       </div>
 
       {prsList.length === 0 ? (

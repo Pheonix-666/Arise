@@ -10,12 +10,12 @@ export default function MainPage() {
   const { user, quests, fitnessProfile } = useStore();
 
   // 1. Profile Status
-  const profileStatus = `Lv ${user.level} · ${user.rank}-Rank`;
+  const profileStatus = `Lv.${user.level} · ${user.rank}-Rank`;
 
   // 2. Daily Tasks Status
   const totalQuests = quests.length;
   const completedQuests = quests.filter((q) => q.completed).length;
-  const dailyStatus = totalQuests === 0 ? 'No tasks yet' : `${completedQuests}/${totalQuests} cleared`;
+  const dailyStatus = totalQuests === 0 ? 'No Active Quests' : `${completedQuests}/${totalQuests} Cleared`;
 
   // 3. Missions Status
   const activeProgram = fitnessProfile.activeProgramId
@@ -25,68 +25,64 @@ export default function MainPage() {
     ? activeProgram.days[fitnessProfile.currentProgramDayIndex % activeProgram.days.length]
     : null;
   const missionsStatus = activeProgram && currentDay
-    ? `${activeProgram.name} · ${currentDay.name}`
-    : 'Choose a gate';
+    ? `${activeProgram.tier}-Tier · ${currentDay.name}`
+    : 'Select Gate';
 
   // 4. Premium Status
   const shadowCount = fitnessProfile.shadowRoster?.length || 0;
-  const premiumStatus = `Shadow Army · ${shadowCount} shadows`;
+  const premiumStatus = `${shadowCount} Soldiers`;
 
   return (
     <div style={{ width: '100%', padding: '4px 0' }}>
       {/* System Hub Header */}
-      <div style={{ marginBottom: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--cyan-primary)' }}>
-          <Shield size={14} /> [ SYSTEM GATEWAY // COMMAND HUB ]
+      <div style={{ marginBottom: '14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 800, color: 'var(--cyan-primary)', letterSpacing: '1px' }}>
+          <Shield size={13} /> [ SYSTEM ]
         </div>
-        <h1 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#fff', marginTop: '4px', letterSpacing: '0.5px' }}>
-          HUNTER COMMAND NEXUS
+        <h1 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#fff', marginTop: '2px', letterSpacing: '0.5px' }}>
+          PLAYER STATUS
         </h1>
-        <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-          Select a subsystem below to inspect attributes, undertake quests, or engage dungeon gates.
-        </p>
       </div>
 
       {/* 2x2 Hub Grid */}
-      <div className="hub-grid" style={{ gap: '12px' }}>
-        {/* Tile 1: PROFILE */}
+      <div className="hub-grid" style={{ gap: '10px' }}>
+        {/* Tile 1: STATUS WINDOW */}
         <SectionTile
           href="/profile"
           icon={<Activity size={20} />}
-          tag="ATTRIBUTES"
-          title="PROFILE"
+          tag="STATUS"
+          title="STATUS WINDOW"
           status={profileStatus}
           accentClass="status-accent"
         />
 
-        {/* Tile 2: DAILY TASKS */}
+        {/* Tile 2: QUEST LOG */}
         <SectionTile
           href="/daily"
           icon={<ListTodo size={20} />}
-          tag="ROUTINE"
-          title="DAILY TASKS"
+          tag="QUEST"
+          title="QUEST LOG"
           status={dailyStatus}
           accentClass="daily-accent"
         />
 
-        {/* Tile 3: MISSIONS */}
+        {/* Tile 3: DUNGEON GATES */}
         <SectionTile
           href="/missions"
           icon={<Swords size={20} />}
-          tag="GATE COMBAT"
-          title="MISSIONS"
+          tag="DUNGEON"
+          title="DUNGEON GATES"
           status={missionsStatus}
           accentClass="missions-accent"
         />
 
-        {/* Tile 4: PREMIUM */}
+        {/* Tile 4: SHADOW DOMAIN */}
         <SectionTile
           href="/premium"
           icon={<Crown size={20} />}
-          tag="MONARCH THRONE"
-          title="PREMIUM"
+          tag="MONARCH"
+          title="SHADOW DOMAIN"
           status={premiumStatus}
-          badge="SOON"
           accentClass="domain-accent"
         />
       </div>

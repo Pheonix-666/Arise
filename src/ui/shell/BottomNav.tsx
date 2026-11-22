@@ -31,46 +31,45 @@ export default function BottomNav() {
         <span>HOME</span>
       </Link>
 
-      {/* 2. PROFILE */}
+      {/* 2. STATUS */}
       <Link
         href="/profile"
         className={`mobile-nav-item ${isProfileActive ? 'active-nav' : ''}`}
         aria-current={isProfileActive ? 'page' : undefined}
       >
         <Activity size={18} />
-        <span>PROFILE</span>
+        <span>STATUS</span>
       </Link>
 
-      {/* 3. DAILY */}
+      {/* 3. QUESTS */}
       <Link
         href="/daily"
         className={`mobile-nav-item ${isDailyActive ? 'active-nav' : ''}`}
         aria-current={isDailyActive ? 'page' : undefined}
       >
         <ListTodo size={18} />
-        <span>DAILY</span>
+        <span>QUESTS</span>
       </Link>
 
-      {/* 4. MISSIONS */}
+      {/* 4. GATES */}
       <Link
         href="/missions"
         className={`mobile-nav-item ${isMissionsActive ? 'active-nav' : ''}`}
         aria-current={isMissionsActive ? 'page' : undefined}
       >
         <Swords size={18} />
-        <span>MISSIONS</span>
+        <span>GATES</span>
       </Link>
 
-      {/* 5. PREMIUM */}
+      {/* 5. SHADOWS */}
       <Link
         href="/premium"
         className={`mobile-nav-item ${isPremiumActive ? 'active-nav' : ''}`}
         aria-current={isPremiumActive ? 'page' : undefined}
         style={{ position: 'relative' }}
       >
-        <span className="nav-badge-soon">SOON</span>
         <Crown size={18} />
-        <span>PREMIUM</span>
+        <span>SHADOWS</span>
       </Link>
     </nav>
   );

@@ -163,6 +163,8 @@ export interface UserFitnessProfile {
 
 // ── Tasks / Quests ─────────────────────────────────────────────
 export type TaskDifficulty = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
+export type QuestType = 'daily' | 'one-time';
+export type QuestCategory = 'Body' | 'Mind' | 'Work' | 'Custom';
 
 export interface Quest {
   id: string;
@@ -171,6 +173,11 @@ export interface Quest {
   difficulty: TaskDifficulty;
   xpReward: number;
   completed: boolean;
+  type: QuestType;
+  category: QuestCategory;
+  lastCompletedDate?: string; // local YYYY-MM-DD
+  streak: number;
+  order: number;
   dueDate?: number;
   createdAt: number;
 }

@@ -23,7 +23,7 @@ export default function HeaderHUD() {
   const xpPercent = Math.min(100, Math.floor((user.xp / maxLevelXp) * 100));
 
   const handleReset = () => {
-    if (confirm('SYSTEM WARNING: Reset all hunter progression, quest logs, and workout records to factory calibration?')) {
+    if (confirm('[ SYSTEM WARNING ] Reset all player progression and records?')) {
       resetToDefaults();
     }
   };
@@ -34,7 +34,7 @@ export default function HeaderHUD() {
       <div className="mobile-hud-status-row">
         <div className="hud-pulse-status">
           <span className="hud-pulse-dot" />
-          <span>SYSTEM.ACTIVE</span>
+          <span>SYSTEM.ONLINE</span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -44,13 +44,13 @@ export default function HeaderHUD() {
             title={soundEnabled ? 'Mute Audio' : 'Unmute Audio'}
           >
             {soundEnabled ? <Volume2 size={12} style={{ color: 'var(--cyan-primary)' }} /> : <VolumeX size={12} />}
-            <span>{soundEnabled ? 'SFX ON' : 'MUTED'}</span>
+            <span>{soundEnabled ? 'SFX' : 'MUTED'}</span>
           </button>
 
           <button
             onClick={handleReset}
             className="hud-icon-btn hud-icon-btn-danger"
-            title="Reset Calibration"
+            title="Reset"
           >
             <RotateCcw size={12} />
           </button>
@@ -89,7 +89,7 @@ export default function HeaderHUD() {
         <div className="mobile-exp-labels">
           <span style={{ color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <Sparkles size={11} style={{ color: 'var(--cyan-primary)' }} />
-            EXP CALIBRATION
+            EXP
           </span>
           <span style={{ color: 'var(--cyan-primary)', fontWeight: 800 }}>
             {user.xp} / {maxLevelXp} ({xpPercent}%)

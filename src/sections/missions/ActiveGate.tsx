@@ -52,12 +52,11 @@ export default function ActiveGate() {
             <div className="gate-day-subtitle">
               Week {fitnessProfile.currentProgramWeek} • {currentDay.name}
             </div>
-            <p className="gate-desc">{activeProgram.description}</p>
 
             {/* Scheduled Boss Raids */}
             <div className="raids-preview-box">
-              <div style={{ color: 'var(--text-muted)', fontWeight: 700, marginBottom: '6px' }}>
-                SCHEDULED BOSS RAIDS ({currentDay.exercises.length}):
+              <div style={{ color: 'var(--text-muted)', fontWeight: 700, marginBottom: '6px', fontSize: '0.75rem', fontFamily: 'var(--font-mono)' }}>
+                GATE ENCOUNTERS ({currentDay.exercises.length}):
               </div>
               <div className="raids-grid">
                 {currentDay.exercises.map((item, idx) => {
@@ -76,7 +75,7 @@ export default function ActiveGate() {
 
             <div className="gate-footer">
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
-                <span style={{ color: 'var(--text-muted)' }}>Weekly Gate Clearance: </span>
+                <span style={{ color: 'var(--text-muted)' }}>Progress: </span>
                 <span style={{ color: '#fff', fontWeight: 700 }}>
                   {fitnessProfile.currentProgramDayIndex % activeProgram.daysPerWeek} / {activeProgram.daysPerWeek} Cleared
                 </span>
@@ -87,7 +86,7 @@ export default function ActiveGate() {
                 className="btn-cyber-primary"
               >
                 <Play size={16} />
-                ENTER GATE & START PROTOCOL_
+                ENTER GATE
               </button>
             </div>
           </div>

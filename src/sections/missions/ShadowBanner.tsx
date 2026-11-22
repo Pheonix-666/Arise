@@ -12,20 +12,20 @@ export default function ShadowBanner() {
   return (
     <Link href="/premium" style={{ textDecoration: 'none', display: 'block' }}>
       <div className="shadow-quick-card">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ fontSize: '1.6rem' }}>🌑</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ fontSize: '1.4rem' }}>🌑</div>
           <div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', fontWeight: 800, color: '#fff' }}>
-              [ SHADOW ARMY ROSTER ] ({shadowCount} Warriors Extracted)
+              [ SHADOW ARMY ] ({shadowCount} Soldiers)
             </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-              Command fallen warriors extracted from gate boss kills and PR breakthroughs.
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '2px' }}>
+              Extracted from gate raids & limit breaks.
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--purple-secondary)', fontWeight: 800, fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
-          OPEN THRONE ROOM <ChevronRight size={14} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--purple-secondary)', fontWeight: 800, fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}>
+          VIEW <ChevronRight size={14} />
         </div>
       </div>
     </Link>

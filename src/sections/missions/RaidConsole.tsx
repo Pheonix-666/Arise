@@ -213,10 +213,10 @@ export default function RaidConsole() {
               </div>
               <div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: 800, color: 'var(--purple-secondary)' }}>
-                  REST & RECOVERY PROTOCOL
+                  [ REST ]
                 </div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-                  Stamina replenishment before engaging next set.
+                  Recovering stamina...
                 </div>
               </div>
             </div>

@@ -27,16 +27,13 @@ export default function SummaryModal({ data, onClose }: SummaryModalProps) {
     <div className="modal-overlay">
       <div className="cyber-panel cyber-panel-corner modal-box">
         {/* Banner */}
-        <div style={{ textAlign: 'center', paddingBottom: '14px', borderBottom: '1px solid var(--border-dim)' }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 800, color: 'var(--cyan-primary)', letterSpacing: '1px', display: 'block', marginBottom: '4px' }}>
-            [ SYSTEM PROTOCOL: DEBRIEFING ]
+        <div style={{ textAlign: 'center', paddingBottom: '12px', borderBottom: '1px solid var(--border-dim)' }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 800, color: 'var(--cyan-primary)', letterSpacing: '1px', display: 'block', marginBottom: '2px' }}>
+            [ SYSTEM ]
           </span>
           <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#fff', letterSpacing: '0.5px' }} className="glow-cyan">
-            GATE CLEARED // VICTORY
+            GATE CLEARED
           </h2>
-          <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '4px' }}>
-            Dungeon raid concluded. Experience and soul extractions registered.
-          </p>
         </div>
 
         {/* Metrics Grid */}
