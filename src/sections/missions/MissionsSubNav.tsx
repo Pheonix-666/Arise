@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Swords, Layers, BookOpen, Trophy, History } from 'lucide-react';
+import { Swords, Layers, BookOpen, Trophy, History, Activity } from 'lucide-react';
 
 export default function MissionsSubNav() {
   const pathname = usePathname();
@@ -15,6 +15,7 @@ export default function MissionsSubNav() {
 
   const subLinks = [
     { href: '/missions', label: 'OVERVIEW', icon: Swords, exact: true },
+    { href: '/missions/insights', label: 'INSIGHTS', icon: Activity, exact: false },
     { href: '/missions/protocols', label: 'PROTOCOLS', icon: Layers, exact: false },
     { href: '/missions/codex', label: 'CODEX', icon: BookOpen, exact: false },
     { href: '/missions/records', label: 'RECORDS', icon: Trophy, exact: false },

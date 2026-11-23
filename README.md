@@ -62,9 +62,26 @@ cd Arise
 # Install dependencies
 npm install
 
-# Run the development server
+# Run the development server (standard)
 npm run dev
+
+# Run with HTTPS (Recommended for testing camera on mobile devices over LAN)
+npm run dev -- --experimental-https
 
 # Open in browser (mobile view recommended)
 http://localhost:3000
 ```
+
+### 📱 Testing Camera on Mobile Devices
+To test camera rep-counting on a real phone:
+1. Ensure your phone and development machine are on the same local Wi-Fi network.
+2. Run `npm run dev -- --experimental-https` or expose the local port via an HTTPS tunnel (e.g. Cloudflare Tunnels or ngrok).
+3. Mobile browsers require a secure origin (`https://` or `http://localhost`) to allow `navigator.mediaDevices.getUserMedia`.
+4. Open the camera page at `/missions/camera` or engage any trial in the **Arena** or **Combat Arts** tab.
+
+### 🌐 Supabase Backend Configuration (Optional)
+To enable real-time multi-hunter Arena challenges and friendships:
+1. Follow setup instructions in [`supabase/README.md`](file:///d:/Project/LevelUp/supabase/README.md).
+2. Execute [`supabase/migrations/001_init.sql`](file:///d:/Project/LevelUp/supabase/migrations/001_init.sql) in your Supabase SQL editor.
+3. Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
+4. Without Supabase configured, ARISE runs 100% offline automatically via local adapters.

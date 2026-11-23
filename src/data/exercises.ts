@@ -325,6 +325,25 @@ export const EXERCISES: Exercise[] = [
 
   // ── CORE ──────────────────────────────────────────────────────
   {
+    id: 'sit_up',
+    name: 'Sit-Up',
+    muscleGroup: 'Core',
+    secondaryMuscles: ['Legs'],
+    equipment: 'Bodyweight',
+    difficulty: 'Beginner',
+    statWeighting: { VIT: 0.6, AGI: 0.4 },
+    instructions: [
+      'Lie on your back with knees bent and feet flat on the floor.',
+      'Place fingertips beside your ears or across your chest.',
+      'Curl your upper body up towards your knees by contracting your abdominals.',
+      'Lower yourself back down with control.',
+      'Avoid pulling on your neck during the movement.',
+    ],
+    defaultSets: 3,
+    defaultReps: '15-20',
+    restSeconds: 60,
+  },
+  {
     id: 'plank',
     name: 'Plank Hold',
     muscleGroup: 'Core',

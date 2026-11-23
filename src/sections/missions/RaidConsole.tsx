@@ -14,6 +14,7 @@ import {
   Swords,
   ChevronLeft,
   ChevronRight,
+  Camera,
 } from 'lucide-react';
 
 export default function RaidConsole() {
@@ -82,7 +83,7 @@ export default function RaidConsole() {
   // Active Program and Exercises
   const program = activeSession.programId ? PROGRAM_BY_ID[activeSession.programId] : null;
   const currentDay = program?.days.find((d) => d.name === activeSession.dayName) || program?.days[0];
-  const plannedExercises = currentDay?.exercises || [];
+  const plannedExercises = activeSession.plannedExercises || currentDay?.exercises || [];
 
   const currentPlannedEx = plannedExercises[currentExIndex];
   const currentEx = currentPlannedEx ? EXERCISE_BY_ID[currentPlannedEx.exerciseId] : null;
@@ -358,6 +359,29 @@ export default function RaidConsole() {
                 <Plus size={16} />
                 LOG SET_
               </button>
+
+              {['push_up', 'squat', 'sit_up'].includes(currentEx.id) && (
+                <button
+                  type="button"
+                  onClick={() => router.push(`/missions/camera?exerciseId=${currentEx.id}`)}
+                  className="btn-cyber-outline"
+                  style={{
+                    width: '100%',
+                    height: '44px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    marginTop: '8px',
+                    borderColor: 'var(--cyan-primary)',
+                    color: 'var(--cyan-primary)',
+                    fontWeight: 700,
+                  }}
+                >
+                  <Camera size={16} />
+                  AUTO-COUNT WITH CAMERA (1.0x XP)
+                </button>
+              )}
             </form>
 
             {/* Logged Sets Table for this Exercise */}
@@ -383,7 +407,14 @@ export default function RaidConsole() {
                       key={s.setIndex}
                       style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '3px', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.06)', fontFamily: 'var(--font-mono)', fontSize: 'clamp(0.65rem, 2.4vw, 0.75rem)', gap: '4px' }}
                     >
-                      <span style={{ color: 'var(--cyan-primary)', fontWeight: 800, whiteSpace: 'nowrap' }}>SET {idx + 1}</span>
+                      <span style={{ color: 'var(--cyan-primary)', fontWeight: 800, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        SET {idx + 1}
+                        {s.verification === 'camera' && (
+                          <span style={{ fontSize: '0.6rem', color: '#00f2ff', background: 'rgba(0,242,255,0.15)', border: '1px solid rgba(0,242,255,0.4)', borderRadius: '3px', padding: '0 3px', fontWeight: 700 }}>
+                            OPTICAL
+                          </span>
+                        )}
+                      </span>
                       <span style={{ color: '#fff', fontWeight: 700, whiteSpace: 'nowrap' }}>
                         {s.durationSeconds
                           ? `${s.durationSeconds}s Hold`

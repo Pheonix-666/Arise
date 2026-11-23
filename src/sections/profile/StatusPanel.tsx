@@ -3,6 +3,7 @@
 import React from 'react';
 import { useStore } from '@/store/useStore';
 import { RANK_THRESHOLDS } from '@/types';
+import { ShowcaseGallery } from '@/features/showcase';
 import { Sparkles, Flame, Shield, Swords, Zap } from 'lucide-react';
 
 export default function StatusPanel() {
@@ -173,6 +174,9 @@ export default function StatusPanel() {
           </div>
         </div>
       </div>
+
+      {/* Hunter Showcase Gallery */}
+      <ShowcaseGallery />
     </div>
   );
 }

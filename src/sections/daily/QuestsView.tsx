@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { useStore, DIFFICULTY_XP } from '@/store/useStore';
 import { TaskDifficulty, QuestType, QuestCategory, Quest } from '@/types';
 import { isQuestMissedYesterday, MAX_DAILY_XP_SLOTS } from '@/utils/questLogic';
+import { ShowcaseSheet, ShareButton } from '@/features/showcase';
+import type { ShowcaseEvent } from '@/features/showcase/contracts';
 import {
   ListTodo,
   Plus,
@@ -23,6 +25,7 @@ import {
   Brain,
   Briefcase,
   Star,
+  Share2,
 } from 'lucide-react';
 
 const CATEGORY_ICONS: Record<QuestCategory, React.ReactNode> = {
@@ -82,7 +85,12 @@ export default function QuestsView() {
   // Animation States
   const [floatingXp, setFloatingXp] = useState<{ questId: string; amount: number } | null>(null);
   const [glowingQuestId, setGlowingQuestId] = useState<string | null>(null);
-  const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; rank: string } | null>(null);
+  const [levelUpNotice, setLevelUpNotice] = useState<{
+    level: number;
+    rank: string;
+    showcaseEvent?: ShowcaseEvent;
+  } | null>(null);
+  const [showcaseModalEvent, setShowcaseModalEvent] = useState<ShowcaseEvent | null>(null);
 
   // Auto-dismiss level up toast after 6s
   useEffect(() => {
@@ -193,6 +201,7 @@ export default function QuestsView() {
       setLevelUpNotice({
         level: result.newLevel,
         rank: result.newRank,
+        showcaseEvent: result.showcaseEvent ?? undefined,
       });
     }
   };
@@ -213,14 +222,23 @@ export default function QuestsView() {
               </div>
             </div>
           </div>
-          <button
-            onClick={() => setLevelUpNotice(null)}
-            className="quest-touch-btn"
-            style={{ color: '#fff' }}
-            aria-label="Close level up notification"
-          >
-            <X size={18} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {levelUpNotice.showcaseEvent && (
+              <ShareButton
+                onClick={() => {
+                  setShowcaseModalEvent(levelUpNotice.showcaseEvent || null);
+                }}
+              />
+            )}
+            <button
+              onClick={() => setLevelUpNotice(null)}
+              className="quest-touch-btn"
+              style={{ color: '#fff', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              aria-label="Close level up notification"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
       )}
 
@@ -777,6 +795,13 @@ export default function QuestsView() {
           </div>
         </div>
       )}
+
+      {/* Showcase Card Sheet */}
+      <ShowcaseSheet
+        isOpen={Boolean(showcaseModalEvent)}
+        onClose={() => setShowcaseModalEvent(null)}
+        event={showcaseModalEvent}
+      />
     </div>
   );
 }

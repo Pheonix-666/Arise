@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useStore } from '@/store/useStore';
 import { PROGRAM_BY_ID } from '@/data/programs';
 import { EXERCISE_BY_ID } from '@/data/exercises';
+import { RecommendedWorkoutCard } from '@/features/training';
 import { Swords, Play } from 'lucide-react';
 import ShadowBanner from './ShadowBanner';
 import SummaryModal from './SummaryModal';
@@ -140,6 +141,9 @@ export default function ActiveGate() {
           </div>
         )}
       </div>
+
+      {/* Recommended Gate / Tactical Workout */}
+      <RecommendedWorkoutCard />
 
       {/* Shadow Army Quick Banner */}
       <ShadowBanner />

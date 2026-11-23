@@ -20,12 +20,12 @@ export interface RankThreshold {
 }
 
 export const RANK_THRESHOLDS: RankThreshold[] = [
-  { rank: 'E', minLevel: 1,  label: 'Goblin-Rank',   color: '#6b7280' },
-  { rank: 'D', minLevel: 10, label: 'Dungeon-Rank',  color: '#22c55e' },
-  { rank: 'C', minLevel: 20, label: 'Gate-Rank',     color: '#4dd8ff' },
-  { rank: 'B', minLevel: 35, label: 'Raid-Rank',     color: '#f59e0b' },
-  { rank: 'A', minLevel: 50, label: 'Shadow-Rank',   color: '#a855f7' },
-  { rank: 'S', minLevel: 75, label: 'Monarch-Rank',  color: '#ef4444' },
+  { rank: 'E', minLevel: 1, label: 'Goblin-Rank', color: '#6b7280' },
+  { rank: 'D', minLevel: 10, label: 'Dungeon-Rank', color: '#22c55e' },
+  { rank: 'C', minLevel: 20, label: 'Gate-Rank', color: '#4dd8ff' },
+  { rank: 'B', minLevel: 35, label: 'Raid-Rank', color: '#f59e0b' },
+  { rank: 'A', minLevel: 50, label: 'Shadow-Rank', color: '#a855f7' },
+  { rank: 'S', minLevel: 75, label: 'Monarch-Rank', color: '#ef4444' },
 ];
 
 export function getRankForLevel(level: number): RankThreshold {
@@ -36,9 +36,9 @@ export function getRankForLevel(level: number): RankThreshold {
 export type Stat = 'STR' | 'VIT' | 'AGI' | 'SENSE';
 
 export const STAT_COLORS: Record<Stat, string> = {
-  STR:   '#ef4444',
-  VIT:   '#22c55e',
-  AGI:   '#f59e0b',
+  STR: '#ef4444',
+  VIT: '#22c55e',
+  AGI: '#f59e0b',
   SENSE: '#a855f7',
 };
 
@@ -119,6 +119,9 @@ export interface SetLog {
   durationSeconds?: number;
   distanceKm?: number;
   completedAt: number;  // timestamp
+  verification?: 'manual' | 'camera';
+  avgConfidence?: number;
+  formFlags?: string[];
 }
 
 export interface WorkoutSession {
@@ -192,13 +195,14 @@ export interface ShadowSoldier {
   power?: number;
 }
 
-// ── Workout Completion ──────────────────────────────────────────
-export interface FinishWorkoutResult {
-  sessionId: string;
-  prsHit: string[];
-  totalXp: number;
-  extractedShadow: ShadowSoldier | null;
-  leveledUp: boolean;
+export interface ActiveSessionState {
+  isActive: boolean;
+  programId?: string;
+  dayName?: string;
+  startTime: number;
+  sets: SetLog[];
+  plannedExercises?: ProgramExercise[];
 }
+
 
 

@@ -1,9 +1,16 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
-import { FinishWorkoutResult } from '@/types';
 import { EXERCISE_BY_ID } from '@/data/exercises';
+import { useStore, FinishWorkoutResult } from '@/store/useStore';
+import { ShowcaseSheet, ShareButton } from '@/features/showcase';
+import {
+  ShowcaseEvent,
+  eventFromPr,
+  eventFromWeekClear,
+  eventFromLevelUp,
+} from '@/features/showcase/contracts';
 import { Trophy, Zap, Skull, ShieldCheck, ArrowRight } from 'lucide-react';
 
 interface SummaryModalProps {
@@ -12,6 +19,9 @@ interface SummaryModalProps {
 }
 
 export default function SummaryModal({ data, onClose }: SummaryModalProps) {
+  const { user, fitnessProfile } = useStore();
+  const [showShareModal, setShowShareModal] = useState(false);
+
   useEffect(() => {
     try {
       confetti({
@@ -20,8 +30,37 @@ export default function SummaryModal({ data, onClose }: SummaryModalProps) {
         origin: { y: 0.6 },
         colors: ['#00f2ff', '#8b5cf6', '#ff0033', '#fbbf24'],
       });
-    } catch {}
+    } catch { }
   }, []);
+
+  // Determine primary achievement event for sharing
+  const shareEvent: ShowcaseEvent =
+    data.primaryShowcaseEvent ||
+    (data.weekClear
+      ? eventFromWeekClear({
+        weekNumber: fitnessProfile.currentProgramWeek,
+        totalXpEarned: data.totalXp,
+        user,
+      })
+      : data.prsHit.length > 0
+        ? eventFromPr({
+          exerciseId: data.prsHit[0],
+          exerciseName: EXERCISE_BY_ID[data.prsHit[0]]?.name || data.prsHit[0],
+          weight: 0,
+          reps: 0,
+          user,
+        })
+        : eventFromLevelUp({
+          level: user.level,
+          rank: user.rank,
+          user,
+        }));
+
+  const hasShareableAchievement =
+    Boolean(data.primaryShowcaseEvent) ||
+    data.prsHit.length > 0 ||
+    data.leveledUp ||
+    Boolean(data.weekClear);
 
   return (
     <div className="modal-overlay">
@@ -117,18 +156,31 @@ export default function SummaryModal({ data, onClose }: SummaryModalProps) {
           </div>
         )}
 
-        {/* Action Button */}
-        <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-dim)' }}>
+        {/* Action Buttons */}
+        <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-dim)', display: 'flex', gap: '8px' }}>
+          {hasShareableAchievement && (
+            <ShareButton
+              onClick={() => setShowShareModal(true)}
+              style={{ flex: 1 }}
+            />
+          )}
+
           <button
             onClick={onClose}
             className="btn-cyber-primary"
-            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+            style={{ flex: hasShareableAchievement ? 2 : 1, minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
           >
-            RETURN TO SYSTEM HUB
+            RETURN TO HUB
             <ArrowRight size={15} />
           </button>
         </div>
       </div>
+
+      <ShowcaseSheet
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        event={shareEvent}
+      />
     </div>
   );
 }
