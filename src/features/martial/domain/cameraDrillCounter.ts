@@ -21,24 +21,35 @@ export function createBoxingPunchCounter() {
   return {
     processFrame(landmarks: Landmark[], timestampMs: number): MartialCounterResult {
       if (!landmarks || landmarks.length < 33) {
-        return { strikes: strikeCount, lastActionTimeMs: lastPunchTimeMs, activeSide: 'none', feedback: 'Align body' };
+        return {
+          strikes: strikeCount,
+          lastActionTimeMs: lastPunchTimeMs,
+          activeSide: 'none',
+          feedback: 'Align upper body in camera frame',
+        };
       }
 
-      // Check left arm
-      const leftVisible = areLandmarksVisible(landmarks, [
-        POSE_LANDMARKS.LEFT_SHOULDER,
-        POSE_LANDMARKS.LEFT_ELBOW,
-        POSE_LANDMARKS.LEFT_WRIST,
-      ], 0.5);
-
-      // Check right arm
-      const rightVisible = areLandmarksVisible(landmarks, [
-        POSE_LANDMARKS.RIGHT_SHOULDER,
-        POSE_LANDMARKS.RIGHT_ELBOW,
-        POSE_LANDMARKS.RIGHT_WRIST,
-      ], 0.5);
+      const leftVisible = areLandmarksVisible(
+        landmarks,
+        [POSE_LANDMARKS.LEFT_SHOULDER, POSE_LANDMARKS.LEFT_ELBOW, POSE_LANDMARKS.LEFT_WRIST],
+        0.5
+      );
+      const rightVisible = areLandmarksVisible(
+        landmarks,
+        [POSE_LANDMARKS.RIGHT_SHOULDER, POSE_LANDMARKS.RIGHT_ELBOW, POSE_LANDMARKS.RIGHT_WRIST],
+        0.5
+      );
 
       let activeSide: 'left' | 'right' | 'none' = 'none';
+      let guardDropWarning = false;
+
+      const isGuardUp = (side: 'left' | 'right'): boolean => {
+        const sIdx = side === 'left' ? POSE_LANDMARKS.LEFT_SHOULDER : POSE_LANDMARKS.RIGHT_SHOULDER;
+        const eIdx = side === 'left' ? POSE_LANDMARKS.LEFT_ELBOW : POSE_LANDMARKS.RIGHT_ELBOW;
+        const wIdx = side === 'left' ? POSE_LANDMARKS.LEFT_WRIST : POSE_LANDMARKS.RIGHT_WRIST;
+        const elbowAngle = calculateAngle(landmarks[sIdx], landmarks[eIdx], landmarks[wIdx]);
+        return elbowAngle < 120 && landmarks[wIdx].y <= landmarks[sIdx].y + 0.14;
+      };
 
       if (leftVisible) {
         const leftElbowAngle = calculateAngle(
@@ -50,6 +61,7 @@ export function createBoxingPunchCounter() {
         if (!leftExtended && leftElbowAngle > 140 && (lastPunchTimeMs === 0 || timestampMs - lastPunchTimeMs > 250)) {
           leftExtended = true;
           activeSide = 'left';
+          if (rightVisible && !isGuardUp('right')) guardDropWarning = true;
         } else if (leftExtended && leftElbowAngle < 100) {
           leftExtended = false;
           strikeCount++;
@@ -68,6 +80,7 @@ export function createBoxingPunchCounter() {
         if (!rightExtended && rightElbowAngle > 140 && (lastPunchTimeMs === 0 || timestampMs - lastPunchTimeMs > 250)) {
           rightExtended = true;
           activeSide = 'right';
+          if (leftVisible && !isGuardUp('left')) guardDropWarning = true;
         } else if (rightExtended && rightElbowAngle < 100) {
           rightExtended = false;
           strikeCount++;
@@ -76,11 +89,18 @@ export function createBoxingPunchCounter() {
         }
       }
 
+      let feedback = 'Snap punches out & retract';
+      if (guardDropWarning) {
+        feedback = 'Guard dropped: keep non-punching hand high';
+      } else if (strikeCount > 0) {
+        feedback = 'Clean extension — maintain guard';
+      }
+
       return {
         strikes: strikeCount,
         lastActionTimeMs: lastPunchTimeMs,
         activeSide,
-        feedback: strikeCount > 0 ? 'Strikes Registered' : 'Snap punches out & retract',
+        feedback,
       };
     },
 
@@ -99,50 +119,105 @@ export function createBoxingPunchCounter() {
 
 export function createTaekwondoKickCounter() {
   let kickCount = 0;
-  let legElevated = false;
+  let leftElevated = false;
+  let rightElevated = false;
   let lastKickTimeMs = 0;
 
   return {
     processFrame(landmarks: Landmark[], timestampMs: number): MartialCounterResult {
       if (!landmarks || landmarks.length < 33) {
-        return { strikes: kickCount, lastActionTimeMs: lastKickTimeMs, activeSide: 'none', feedback: 'Align body' };
+        return {
+          strikes: kickCount,
+          lastActionTimeMs: lastKickTimeMs,
+          activeSide: 'none',
+          feedback: 'Step back so hips and ankles stay in view',
+        };
       }
 
-      const leftVis = areLandmarksVisible(landmarks, [
-        POSE_LANDMARKS.LEFT_HIP,
-        POSE_LANDMARKS.LEFT_KNEE,
-        POSE_LANDMARKS.LEFT_ANKLE,
-      ], 0.5);
-
-      if (!leftVis) {
-        return { strikes: kickCount, lastActionTimeMs: lastKickTimeMs, activeSide: 'none', feedback: 'Legs not visible' };
-      }
-
-      const hip = landmarks[POSE_LANDMARKS.LEFT_HIP];
-      const ankle = landmarks[POSE_LANDMARKS.LEFT_ANKLE];
-      const kneeAngle = calculateAngle(
-        landmarks[POSE_LANDMARKS.LEFT_HIP],
-        landmarks[POSE_LANDMARKS.LEFT_KNEE],
-        landmarks[POSE_LANDMARKS.LEFT_ANKLE]
+      const leftVis = areLandmarksVisible(
+        landmarks,
+        [POSE_LANDMARKS.LEFT_HIP, POSE_LANDMARKS.LEFT_KNEE, POSE_LANDMARKS.LEFT_ANKLE],
+        0.5
+      );
+      const rightVis = areLandmarksVisible(
+        landmarks,
+        [POSE_LANDMARKS.RIGHT_HIP, POSE_LANDMARKS.RIGHT_KNEE, POSE_LANDMARKS.RIGHT_ANKLE],
+        0.5
       );
 
-      // In normalized canvas coordinates, Y increases downward.
-      // High kick means ankle.y is near or above hip.y (ankle.y <= hip.y + 0.15)
-      const isHigh = ankle.y <= hip.y + 0.15 && kneeAngle > 120;
+      if (!leftVis && !rightVis) {
+        return {
+          strikes: kickCount,
+          lastActionTimeMs: lastKickTimeMs,
+          activeSide: 'none',
+          feedback: 'Legs not visible in frame',
+        };
+      }
 
-      if (!legElevated && isHigh && (lastKickTimeMs === 0 || timestampMs - lastKickTimeMs > 400)) {
-        legElevated = true;
-      } else if (legElevated && ankle.y > hip.y + 0.25) {
-        legElevated = false;
-        kickCount++;
-        lastKickTimeMs = timestampMs;
+      let activeSide: 'left' | 'right' | 'none' = 'none';
+      let needsStraighterExtension = false;
+
+      const checkLeg = (
+        side: 'left' | 'right',
+        hipIdx: number,
+        kneeIdx: number,
+        ankleIdx: number,
+        elevated: boolean
+      ): boolean => {
+        const hip = landmarks[hipIdx];
+        const ankle = landmarks[ankleIdx];
+        const kneeAngle = calculateAngle(hip, landmarks[kneeIdx], ankle);
+        const isHighEnough = ankle.y <= hip.y + 0.15;
+
+        if (!elevated && isHighEnough && (lastKickTimeMs === 0 || timestampMs - lastKickTimeMs > 400)) {
+          if (kneeAngle > 120) {
+            activeSide = side;
+            return true;
+          }
+          needsStraighterExtension = true;
+        } else if (elevated && ankle.y > hip.y + 0.25) {
+          kickCount++;
+          lastKickTimeMs = timestampMs;
+          activeSide = side;
+          return false;
+        } else if (elevated) {
+          activeSide = side;
+        }
+        return elevated;
+      };
+
+      if (leftVis) {
+        leftElevated = checkLeg(
+          'left',
+          POSE_LANDMARKS.LEFT_HIP,
+          POSE_LANDMARKS.LEFT_KNEE,
+          POSE_LANDMARKS.LEFT_ANKLE,
+          leftElevated
+        );
+      }
+
+      if (rightVis) {
+        rightElevated = checkLeg(
+          'right',
+          POSE_LANDMARKS.RIGHT_HIP,
+          POSE_LANDMARKS.RIGHT_KNEE,
+          POSE_LANDMARKS.RIGHT_ANKLE,
+          rightElevated
+        );
+      }
+
+      let feedback = 'Chamber knee and snap kick above waist';
+      if (needsStraighterExtension) {
+        feedback = 'Extend knee straighter at kick apex';
+      } else if (activeSide !== 'none' || kickCount > 0) {
+        feedback = 'Clean high kick — control chamber return';
       }
 
       return {
         strikes: kickCount,
         lastActionTimeMs: lastKickTimeMs,
-        activeSide: legElevated ? 'left' : 'none',
-        feedback: kickCount > 0 ? 'Kicks Registered' : 'Elevate kick above waist',
+        activeSide,
+        feedback,
       };
     },
 
@@ -152,7 +227,8 @@ export function createTaekwondoKickCounter() {
 
     reset(): void {
       kickCount = 0;
-      legElevated = false;
+      leftElevated = false;
+      rightElevated = false;
       lastKickTimeMs = 0;
     },
   };

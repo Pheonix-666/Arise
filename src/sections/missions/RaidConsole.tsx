@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useStore } from '@/store/useStore';
-import { PROGRAM_BY_ID } from '@/data/programs';
+import { useStore, resolveProgramById } from '@/store/useStore';
 import { EXERCISE_BY_ID } from '@/data/exercises';
 import { systemSound } from '@/utils/sound';
+import BottomSheet from '@/shared/ui/BottomSheet';
 import {
   Timer,
   Plus,
@@ -21,6 +21,7 @@ export default function RaidConsole() {
   const router = useRouter();
   const {
     activeSession,
+    customPrograms,
     logSet,
     removeSet,
     cancelWorkout,
@@ -38,8 +39,9 @@ export default function RaidConsole() {
 
   // Rest Timer State
   const [restSecondsLeft, setRestSecondsLeft] = useState(0);
-  const [restTotalSeconds, setRestTotalSeconds] = useState(60);
   const [isRestActive, setIsRestActive] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [confirmModal, setConfirmModal] = useState<'finish-empty' | 'abort' | null>(null);
 
   // Redirect to /missions if no active session
   useEffect(() => {
@@ -81,7 +83,7 @@ export default function RaidConsole() {
   }
 
   // Active Program and Exercises
-  const program = activeSession.programId ? PROGRAM_BY_ID[activeSession.programId] : null;
+  const program = resolveProgramById(activeSession.programId, customPrograms);
   const currentDay = program?.days.find((d) => d.name === activeSession.dayName) || program?.days[0];
   const plannedExercises = activeSession.plannedExercises || currentDay?.exercises || [];
 
@@ -106,11 +108,12 @@ export default function RaidConsole() {
   const handleLogSet = (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentEx) return;
+    setValidationError(null);
 
     if (isHold) {
       const d = parseInt(durationInput, 10);
       if (isNaN(d) || d <= 0) {
-        alert('Please enter a valid hold duration in seconds.');
+        setValidationError('Enter a valid hold duration in seconds.');
         return;
       }
       logSet({
@@ -124,7 +127,7 @@ export default function RaidConsole() {
       const w = parseFloat(weightInput) || 0;
       const r = parseInt(repsInput, 10);
       if (isNaN(r) || r <= 0) {
-        alert('Please enter a valid number of repetitions.');
+        setValidationError('Enter a valid number of repetitions.');
         return;
       }
       logSet({
@@ -138,7 +141,7 @@ export default function RaidConsole() {
       const r = parseInt(repsInput, 10);
 
       if (isNaN(w) || isNaN(r) || r <= 0) {
-        alert('Please enter valid numeric values for weight and reps.');
+        setValidationError('Enter valid numeric values for load and reps.');
         return;
       }
 
@@ -154,25 +157,33 @@ export default function RaidConsole() {
 
     // Trigger Rest Timer
     const rest = currentPlannedEx?.restSeconds || currentEx.restSeconds || 60;
-    setRestTotalSeconds(rest);
     setRestSecondsLeft(rest);
     setIsRestActive(true);
   };
 
-  const handleFinishRaid = () => {
-    if (activeSession.sets.length === 0) {
-      if (!confirm('No sets logged yet. Complete Gate Raid anyway?')) return;
-    }
+  const completeFinishRaid = () => {
+    setConfirmModal(null);
     const result = finishWorkout();
     setPendingSummary(result);
     router.push('/missions');
   };
 
-  const handleCancel = () => {
-    if (confirm('SYSTEM WARNING: Abort Gate Raid? All unlogged sets will be discarded.')) {
-      cancelWorkout();
-      router.push('/missions');
+  const handleFinishRaid = () => {
+    if (activeSession.sets.length === 0) {
+      setConfirmModal('finish-empty');
+      return;
     }
+    completeFinishRaid();
+  };
+
+  const handleCancel = () => {
+    setConfirmModal('abort');
+  };
+
+  const confirmAbort = () => {
+    setConfirmModal(null);
+    cancelWorkout();
+    router.push('/missions');
   };
 
   return (
@@ -351,6 +362,24 @@ export default function RaidConsole() {
                 </>
               )}
 
+              {validationError && (
+                <div
+                  role="alert"
+                  style={{
+                    width: '100%',
+                    padding: '8px 10px',
+                    borderRadius: '4px',
+                    background: 'rgba(255, 0, 51, 0.12)',
+                    border: '1px solid rgba(255, 0, 51, 0.4)',
+                    color: '#fda4af',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '0.75rem',
+                  }}
+                >
+                  {validationError}
+                </div>
+              )}
+
               <button
                 type="submit"
                 className="btn-cyber-primary"
@@ -363,7 +392,7 @@ export default function RaidConsole() {
               {['push_up', 'squat', 'sit_up'].includes(currentEx.id) && (
                 <button
                   type="button"
-                  onClick={() => router.push(`/missions/camera?exerciseId=${currentEx.id}`)}
+                  onClick={() => router.push(`/missions/camera?exerciseId=${currentEx.id}&from=raid`)}
                   className="btn-cyber-outline"
                   style={{
                     width: '100%',
@@ -459,6 +488,37 @@ export default function RaidConsole() {
           </button>
         </div>
       </div>
+
+      {/* Confirmation Sheet */}
+      <BottomSheet
+        isOpen={confirmModal !== null}
+        onClose={() => setConfirmModal(null)}
+        title={confirmModal === 'abort' ? 'ABORT GATE RAID?' : 'COMPLETE EMPTY RAID?'}
+      >
+        <div className="raid-confirm-body">
+          <p className="raid-confirm-text">
+            {confirmModal === 'abort'
+              ? 'All unlogged sets in this active session will be discarded. Are you sure you want to abort?'
+              : 'No sets have been logged yet. Do you want to finish this Gate Raid anyway?'}
+          </p>
+          <div className="raid-confirm-actions">
+            <button
+              type="button"
+              onClick={() => setConfirmModal(null)}
+              className="raid-confirm-btn raid-confirm-cancel"
+            >
+              Keep Training
+            </button>
+            <button
+              type="button"
+              onClick={confirmModal === 'abort' ? confirmAbort : completeFinishRaid}
+              className="raid-confirm-btn raid-confirm-danger"
+            >
+              {confirmModal === 'abort' ? 'Abort Raid' : 'Finish Raid'}
+            </button>
+          </div>
+        </div>
+      </BottomSheet>
     </div>
   );
 }

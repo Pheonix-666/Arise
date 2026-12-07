@@ -75,18 +75,29 @@ export function createRepCounter(
 
     // Form checks
     const flags: FormFlag[] = [];
+    let headBelowElbow = true;
     if (visible && exercise === 'push_up') {
       const bodyLineAngle = calculateAngle(landmarks[s], landmarks[h], landmarks[a]);
       if (bodyLineAngle < 155) flags.push('likely_hip_sag');
       else if (bodyLineAngle > 195) flags.push('likely_hip_pike');
+
+      // Head-below-elbow depth rule for bodyweight pushups:
+      // In camera Y coords (0 at top, 1 at floor), head must descend to or below elbow
+      const head = landmarks[POSE_LANDMARKS.NOSE];
+      if (head && landmarks[e]) {
+        headBelowElbow = head.y >= (landmarks[e].y - 0.02);
+        if (!headBelowElbow && mainAngle < 110) {
+          flags.push('likely_insufficient_depth');
+        }
+      }
     }
 
-    return { mainAngle, visible, avgConf, flags };
+    return { mainAngle, visible, avgConf, flags, headBelowElbow };
   };
 
   const processFrame = (landmarks: Landmark[], timestampMs: number): RepCountResult => {
     activeFlags.clear();
-    const { mainAngle, visible, avgConf, flags } = getExerciseMetrics(landmarks);
+    const { mainAngle, visible, avgConf, flags, headBelowElbow } = getExerciseMetrics(landmarks);
 
     if (!visible) {
       return {
@@ -110,7 +121,11 @@ export function createRepCounter(
         }
       }
       if (currentPhase === 'descending') {
-        if (mainAngle <= thresholds.downAngle) {
+        const depthAchieved = exercise === 'push_up'
+          ? (mainAngle <= thresholds.downAngle && headBelowElbow)
+          : (mainAngle <= thresholds.downAngle);
+
+        if (depthAchieved) {
           currentPhase = 'bottom';
           bottomReached = true;
         } else if (mainAngle >= thresholds.upAngle - 5) {
@@ -186,7 +201,7 @@ export function createRepCounter(
     let feedbackMessage = 'Form stable';
     if (activeFlags.has('likely_hip_sag')) feedbackMessage = 'Likely hip sag: brace core';
     else if (activeFlags.has('likely_hip_pike')) feedbackMessage = 'Likely hip pike: keep spine straight';
-    else if (activeFlags.has('likely_insufficient_depth')) feedbackMessage = 'Partial depth detected';
+    else if (activeFlags.has('likely_insufficient_depth')) feedbackMessage = 'Lower head below elbow for full depth';
     else if (activeFlags.has('likely_incomplete_range')) feedbackMessage = 'Incomplete range: curl further';
 
     return {

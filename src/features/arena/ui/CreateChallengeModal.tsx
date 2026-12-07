@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import BottomSheet from '@/shared/ui/BottomSheet';
-import { Challenge, ChallengeMode } from '@/features/social/contracts';
+import { Challenge, ChallengeCategory, ChallengeMode } from '../contracts';
 import { Swords } from 'lucide-react';
 
 interface CreateChallengeModalProps {
@@ -18,11 +18,37 @@ export const CreateChallengeModal: React.FC<CreateChallengeModalProps> = ({
   creatorId,
   onCreate,
 }) => {
+  const [category, setCategory] = useState<ChallengeCategory>('fitness');
+  const [title, setTitle] = useState('');
   const [exercise, setExercise] = useState('push_up');
-  const [mode, setMode] = useState<ChallengeMode>('timed');
+  const [mode, setMode] = useState<ChallengeMode>('milestone');
+  const [targetCount, setTargetCount] = useState(100);
   const [durationSeconds, setDurationSeconds] = useState(60);
-  const [days, setDays] = useState(3);
+  const [days, setDays] = useState(7);
+  const [stake, setStake] = useState('');
+  const [rules, setRules] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const handleCategoryChange = (next: ChallengeCategory) => {
+    setCategory(next);
+    if (next === 'fitness') {
+      setExercise('push_up');
+      setMode('milestone');
+      setTargetCount(100);
+    } else if (next === 'martial') {
+      setExercise('martial_sessions');
+      setMode('milestone');
+      setTargetCount(5);
+    } else if (next === 'productivity') {
+      setExercise('daily_tasks');
+      setMode('milestone');
+      setTargetCount(15);
+    } else {
+      setExercise('habit_streak');
+      setMode('streak');
+      setTargetCount(7);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,12 +57,21 @@ export const CreateChallengeModal: React.FC<CreateChallengeModalProps> = ({
       const now = Date.now();
       await onCreate({
         creatorId,
+        category,
+        title: title.trim() || undefined,
         exercise,
         mode,
+        targetCount: Math.max(1, targetCount),
+        rules: rules.trim() || undefined,
+        stake: stake.trim() || undefined,
+        participantProgress: { [creatorId]: 0 },
         durationSeconds,
         startsAt: new Date(now).toISOString(),
         endsAt: new Date(now + days * 86400000).toISOString(),
       });
+      setTitle('');
+      setStake('');
+      setRules('');
       onClose();
     } finally {
       setSubmitting(false);
@@ -44,77 +79,149 @@ export const CreateChallengeModal: React.FC<CreateChallengeModalProps> = ({
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="ISSUE ARENA CHALLENGE">
-      <form onSubmit={handleSubmit} className="space-y-4 text-slate-200">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title="ISSUE CHALLENGE">
+      <form onSubmit={handleSubmit} className="ar-form">
         <div>
-          <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-            Objective Exercise
-          </label>
-          <select
-            value={exercise}
-            onChange={(e) => setExercise(e.target.value)}
-            className="w-full px-3 py-2.5 bg-black/70 border border-slate-700 rounded-xl text-xs font-mono text-slate-100 focus:outline-none focus:border-cyan-400"
-          >
-            <option value="push_up">Push-Up (Chest / Core)</option>
-            <option value="squat">Squat (Legs / Power)</option>
-            <option value="sit_up">Sit-Up (Core Endurance)</option>
-          </select>
+          <label className="ar-label">CHALLENGE CATEGORY</label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+            {(['fitness', 'martial', 'productivity', 'habit'] as ChallengeCategory[]).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => handleCategoryChange(cat)}
+                style={{
+                  minHeight: 40,
+                  borderRadius: 8,
+                  border: category === cat ? '1px solid #00f2ff' : '1px solid rgba(255,255,255,0.12)',
+                  background: category === cat ? 'rgba(0,242,255,0.14)' : '#111722',
+                  color: category === cat ? '#00f2ff' : '#94a3b8',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  textTransform: 'capitalize',
+                  cursor: 'pointer',
+                }}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="ar-label">CHALLENGE TITLE</label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. 100 Push-Ups This Week / 7-Day Streak"
+            className="ar-input"
+          />
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           <div>
-            <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Protocol Mode
-            </label>
+            <label className="ar-label">TRACKED ACTIVITY</label>
             <select
-              value={mode}
-              onChange={(e) => setMode(e.target.value as ChallengeMode)}
-              className="w-full px-3 py-2.5 bg-black/70 border border-slate-700 rounded-xl text-xs font-mono text-slate-100 focus:outline-none focus:border-cyan-400"
+              value={exercise}
+              onChange={(e) => setExercise(e.target.value)}
+              className="ar-input"
             >
-              <option value="timed">Timed Speed</option>
-              <option value="max">Max Volume</option>
+              {category === 'fitness' && (
+                <>
+                  <option value="push_up">Push-Ups (Camera/Set)</option>
+                  <option value="squat">Squats (Camera/Set)</option>
+                  <option value="sit_up">Sit-Ups (Camera/Set)</option>
+                </>
+              )}
+              {category === 'martial' && (
+                <>
+                  <option value="martial_sessions">Martial Sessions</option>
+                  <option value="boxing_punches">Boxing Punches</option>
+                  <option value="taekwondo_kicks">Taekwondo Kicks</option>
+                </>
+              )}
+              {category === 'productivity' && <option value="daily_tasks">Completed Tasks</option>}
+              {category === 'habit' && <option value="habit_streak">Consecutive Days</option>}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Timer Limit
-            </label>
+            <label className="ar-label">TARGET GOAL</label>
+            <input
+              type="number"
+              min={1}
+              value={targetCount}
+              onChange={(e) => setTargetCount(Number(e.target.value))}
+              className="ar-input"
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <div>
+            <label className="ar-label">WINDOW</label>
+            <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="ar-input">
+              <option value={1}>24 Hours</option>
+              <option value={3}>3 Days</option>
+              <option value={7}>7 Days (1 Week)</option>
+              <option value={14}>14 Days</option>
+            </select>
+          </div>
+          <div>
+            <label className="ar-label">MODE</label>
+            <select
+              value={mode}
+              onChange={(e) => setMode(e.target.value as ChallengeMode)}
+              className="ar-input"
+            >
+              <option value="milestone">Target Total</option>
+              <option value="timed">Timed Camera Sprint</option>
+              <option value="max">Max Reps</option>
+              <option value="streak">Daily Streak</option>
+            </select>
+          </div>
+        </div>
+
+        {mode === 'timed' && (
+          <div>
+            <label className="ar-label">SPRINT TIMER (SECONDS)</label>
             <select
               value={durationSeconds}
               onChange={(e) => setDurationSeconds(Number(e.target.value))}
-              className="w-full px-3 py-2.5 bg-black/70 border border-slate-700 rounded-xl text-xs font-mono text-slate-100 focus:outline-none focus:border-cyan-400"
+              className="ar-input"
             >
               <option value={30}>30 Seconds</option>
               <option value={60}>60 Seconds</option>
               <option value={120}>120 Seconds</option>
-              <option value={180}>180 Seconds</option>
             </select>
           </div>
+        )}
+
+        <div>
+          <label className="ar-label">FRIENDLY BET / FORFEIT / REWARD (OPTIONAL)</label>
+          <input
+            type="text"
+            value={stake}
+            onChange={(e) => setStake(e.target.value)}
+            placeholder="e.g. Loser buys protein shakes / 50 penalty burpees"
+            className="ar-input"
+          />
         </div>
 
         <div>
-          <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-            Challenge Duration Window
-          </label>
-          <select
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-            className="w-full px-3 py-2.5 bg-black/70 border border-slate-700 rounded-xl text-xs font-mono text-slate-100 focus:outline-none focus:border-cyan-400"
-          >
-            <option value={1}>24 Hours (Sprint)</option>
-            <option value={3}>3 Days (Standard)</option>
-            <option value={7}>7 Days (War)</option>
-          </select>
+          <label className="ar-label">RULES (OPTIONAL)</label>
+          <input
+            type="text"
+            value={rules}
+            onChange={(e) => setRules(e.target.value)}
+            placeholder="e.g. Full lockout required on every rep"
+            className="ar-input"
+          />
         </div>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="flex items-center justify-center gap-2 w-full min-h-[48px] px-4 py-3 bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white font-bold rounded-xl shadow-lg shadow-rose-950/30 transition-all text-xs uppercase tracking-wider"
-        >
-          <Swords className="w-4 h-4" />
-          {submitting ? 'Broadcasting...' : 'Broadcast Challenge'}
+        <button type="submit" disabled={submitting} className="ar-submit-btn">
+          <Swords size={16} />
+          <span>{submitting ? 'Broadcasting...' : 'Create Challenge'}</span>
         </button>
       </form>
     </BottomSheet>

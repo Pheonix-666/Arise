@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createRepCounter } from './repCounter';
+import { isExerciseBodyReady } from './geometry';
 import { Landmark, POSE_LANDMARKS } from './types';
 
 function createLandmarks(angles: {
@@ -8,6 +9,7 @@ function createLandmarks(angles: {
   torso?: number; // 0 to 180
   bodyLine?: number;
   visibility?: number;
+  headAboveElbow?: boolean;
 }): Landmark[] {
   const vis = angles.visibility ?? 0.9;
   const lms: Landmark[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: vis }));
@@ -19,6 +21,13 @@ function createLandmarks(angles: {
   // A at (0.3, 0.3) -> vector BA = (-0.2, 0)
   lms[POSE_LANDMARKS.LEFT_SHOULDER] = { x: 0.3, y: 0.3, visibility: vis };
   lms[POSE_LANDMARKS.RIGHT_SHOULDER] = { x: 0.3, y: 0.3, visibility: 0.1 };
+
+  // Nose/Head position relative to elbow
+  if (angles.headAboveElbow) {
+    lms[POSE_LANDMARKS.NOSE] = { x: 0.3, y: 0.2, visibility: vis };
+  } else {
+    lms[POSE_LANDMARKS.NOSE] = { x: 0.3, y: 0.45, visibility: vis };
+  }
   // C at (0.5 + 0.2 * cos(pi - phi), 0.3 + 0.2 * sin(pi - phi))
   const elbowPhi = ((angles.elbow ?? 165) * Math.PI) / 180;
   lms[POSE_LANDMARKS.LEFT_WRIST] = {
@@ -100,6 +109,20 @@ describe('RepCounter Domain Engine', () => {
     expect(res.partialReps).toBe(1);
   });
 
+  it('rejects push-up when head stays above elbow despite bent arms', () => {
+    const counter = createRepCounter('push_up');
+    counter.processFrame(createLandmarks({ elbow: 165 }), 0);
+    // Arm bends to 85 degrees, but head stays high (above elbow)
+    const downRes = counter.processFrame(createLandmarks({ elbow: 85, headAboveElbow: true }), 300);
+    expect(downRes.currentPhase).toBe('descending');
+    expect(downRes.formFlags).toContain('likely_insufficient_depth');
+
+    // Return to lockout
+    const upRes = counter.processFrame(createLandmarks({ elbow: 165 }), 700);
+    expect(upRes.reps).toBe(0);
+    expect(upRes.partialReps).toBe(1);
+  });
+
   it('handles jitter around threshold with hysteresis', () => {
     const counter = createRepCounter('push_up');
     counter.processFrame(createLandmarks({ elbow: 165 }), 0);
@@ -152,5 +175,11 @@ describe('RepCounter Domain Engine', () => {
     counter.processFrame(createLandmarks({ torso: 95 }), 700);
     const res = counter.processFrame(createLandmarks({ torso: 115 }), 900);
     expect(res.reps).toBe(1);
+  });
+
+  it('validates exercise-specific full-body visibility readiness', () => {
+    expect(isExerciseBodyReady(null, 'push_up')).toBe(false);
+    expect(isExerciseBodyReady(createLandmarks({ visibility: 0.9 }), 'push_up')).toBe(true);
+    expect(isExerciseBodyReady(createLandmarks({ visibility: 0.2 }), 'squat')).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ export default function ShadowBanner() {
   const shadowCount = fitnessProfile.shadowRoster?.length || 0;
 
   return (
-    <Link href="/premium" style={{ textDecoration: 'none', display: 'block' }}>
+    <Link href="/monarch" style={{ textDecoration: 'none', display: 'block' }}>
       <div className="shadow-quick-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ fontSize: '1.4rem' }}>🌑</div>

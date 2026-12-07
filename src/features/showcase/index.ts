@@ -5,6 +5,7 @@ export { default as ShowcaseSheet } from './ui/ShowcaseSheet';
 export { default as ShowcaseGallery } from './ui/ShowcaseGallery';
 export { default as ShareButton } from './ui/ShareButton';
 export { default as ShowcaseControls } from './ui/ShowcaseControls';
+export { default as RecapModal } from './ui/RecapModal';
 
 // UI Hooks & Canvas Helpers
 export { useShowcase } from './ui/useShowcase';

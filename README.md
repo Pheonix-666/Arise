@@ -1,54 +1,79 @@
 # 🌑 ARISE (일어나라) // Solo Leveling Hunter System
 
-> A cutting-edge, gamified mobile web application built with **Next.js 15 (App Router)** and **TypeScript**, replicating the Solo Leveling Hunter System interface for fitness conditioning, daily quests, and shadow army extraction.
+> A cutting-edge, gamified mobile web application built with **Next.js 15 (App Router)** and **TypeScript**, replicating the Solo Leveling Hunter System interface for fitness conditioning, gate clearing, daily quests, arena trials, and shadow army extraction.
+
+---
+
+## 🏗️ Project Architecture & Structure
+
+```
+LevelUp/
+├── public/                 # Static assets, PWA manifest.json, and MediaPipe models
+│   ├── mediapipe/          # On-device pose_landmarker_lite.task
+│   └── manifest.json       # Mobile PWA web app manifest
+├── python/                 # Dedicated Python Bodyweight Vision Tracker
+│   ├── bodyweight_tracker.py # Real-time OpenCV + MediaPipe tracking & HUD
+│   ├── geometry.py         # Biomechanical angles, smoothing, & line alignment
+│   ├── rep_counter.py      # State machine with head-below-elbow depth gating
+│   └── test_tracker.py     # 10/10 automated synthetic landmark unit tests
+├── src/
+│   ├── app/                # Next.js 15 App Router pages & layouts
+│   │   ├── page.tsx        # / (Command Hub Dashboard)
+│   │   ├── missions/       # /missions (Gates, Raids, Codex, Insights, Camera)
+│   │   ├── daily/          # /daily (Daily Quests & Penalty Zone)
+│   │   ├── arena/          # /arena (PvP Challenges, Friends, & Rankings)
+│   │   ├── martial/        # /martial (Combat Arts & Cadence Drills)
+│   │   ├── monarch/        # /monarch (Shadow Throne Room & Extraction)
+│   │   └── profile/        # /profile (Status Window, Attributes, & Showcase)
+│   ├── features/           # Modular Domain/Data/State/UI Features
+│   │   ├── arena/          # PvP challenges, leaderboard modals, contracts & index
+│   │   ├── camera/         # Optical camera tracking (WASM MediaPipe + Skeleton)
+│   │   ├── martial/        # Martial arts disciplines, drills, & cadence
+│   │   ├── showcase/       # Hunter achievement card generation & gallery
+│   │   ├── social/         # Social contracts, Supabase/local adapters & sync
+│   │   └── training/       # Exercise recommender, insights, heatmap & history
+│   ├── sections/           # Dedicated Page-Level Section Views
+│   ├── shared/ui/          # Reusable shared UI primitives (BottomSheet, Toast)
+│   ├── engine/             # XP calculation & progression authority (awardProgress)
+│   ├── store/              # Root Zustand store with persistent v3 migration
+│   ├── types/              # Core Hunter System domain types
+│   └── utils/              # Sound synthesis, quest logic, and XP engine
+└── supabase/               # Supabase migrations & relational schema
+```
 
 ---
 
 ## ⚡ Core Protocols & Features
 
-### 1. 🏋️‍♂️ Protocol: Fitness (Gate Raids)
-- **Hunter Attributes**: Live tracking of **STR** (Strength), **VIT** (Vitality), **AGI** (Agility), and **SENSE** (Perception) stat attributes with real-time level progress bars starting from clean baseline attributes (10 in each stat).
-- **Detected Gate (Programs)**: Daily scheduled boss raids, weekly gate clearance tracking, and active training protocol assignments across Beginner (Goblin), Intermediate (Dungeon), and Advanced (Gate) tiers.
-- **Combat Workout Console**:
-  - Live workout timer & exercise navigation.
-  - Ghost PR indicators displaying previous personal bests.
-  - Consecutive set logger with intensity appraisal and visual combo counter.
-  - Interactive Rest Timer countdown with skip, +30s, and acoustic alarm alerts.
-- **Hunter Codex**: Comprehensive exercise library filterable by muscle groups (Chest, Back, Legs, Shoulders, Arms, Core, Cardio, Mobility) with stat allocation matrices and form execution instructions.
-- **Boss Kills (PR Tracker)**: Maximum human output tracking with automatic 1-Rep Max (1RM) calculation via the Epley formula ($w \times (1 + r/30)$).
-- **Raid History**: Persistent log of conquered dungeons with dates, duration, XP earned, and shattered PRs.
+### 1. 🏋️‍♂️ Protocol: Fitness & Gate Raids (`/missions`)
+- **Hunter Attributes**: Live tracking of **STR**, **VIT**, **AGI**, and **SENSE** attributes with real-time level progress bars starting from clean baselines.
+- **Detected Gates & AI Tactical Raids**: Choose between scheduled program days or algorithmic recommendations.
+- **Combat Workout Console**: Live set logger, ghost PR indicators, rest timer countdown, and combo multipliers.
+- **Optical Rep Counter (`/missions/camera`)**: Real-time on-device bodyweight movement tracking with head-below-elbow depth validation.
 
-### 2. 📜 Protocol: Daily Quests
+### 2. 📜 Protocol: Daily Quests (`/daily`)
 - **Penalty Zone Warning System**: Daily mission interface modeled directly after the Solo Leveling System.
-- **Objective Management**: Filter quests by Active, Cleared, and All.
-- **Custom Quest Deployment**: Deploy custom Hunter objectives with difficulty ranking (E, D, C, B, A, S) and statutory EXP reward payouts.
-- **Claim Rewards**: Real-time sound effect triggers, level advancement, and stat point consolidation.
+- **Objective Management**: Daily and one-time tasks across Body, Mind, Work, and Custom categories with daily streak multipliers.
 
-### 3. 👑 Shadow Monarch (Throne Room)
-- **Shadow Army Roster**: Monitor Total Extracted Shadows, Elite Commanders (S-Rank & A-Rank), and Cumulative Combat Power (CP). Earned dynamically through gate raids, PR boss kills, and monarch awakenings.
-- **Interactive "ARISE" Extraction Ritual**: Channel mana into the void with synthesized Web Audio sub-bass resonance, dark aura animations, and confetti summons to extract new shadow warriors into your eternal army.
-- **Monarch Passives**: Domain of the Monarch, Ruler's Authority, and Shadow Exchange perks.
+### 3. ⚔️ Protocol: Arena & Social Trials (`/arena`)
+- **Hunter Challenges**: Issue timed or repetition trials for push-ups, squats, and sit-ups.
+- **Guild Allies & Network**: Add hunters by codename and compete on verified optical leaderboards.
+
+### 4. 🥋 Protocol: Combat Arts (`/martial`)
+- **Conditioning & Cadence**: Boxing, Karate, Jujutsu, and Taekwondo drills with audio cadence assistants.
+
+### 5. 👑 Protocol: Shadow Monarch (`/monarch`)
+- **Shadow Army Roster**: Extracted from gate raid PR breaches, limit breaks, and hunter level ascensions.
+- **Interactive "ARISE" Extraction Ritual**: Channel mana into the void with synthesized sub-bass resonance.
 
 ---
 
 ## 📱 Mobile-First Architecture & Design
 
-- **Mobile Viewport Shell**: Optimized for mobile touch devices with native-style fixed bottom navigation (`FITNESS`, `DAILY QUESTS`, `MONARCH`).
-- **Cyber HUD Status Bar**: Monospace terminal status, Rank Crest (E through S), Hunter Name ('Hunter' by default), Level tag, and animated striped EXP progress gauge. Starts from a clean slate (Level 1, 0 XP, unearned stats at 0 progress).
-- **Futuristic Audio Engine**: Integrated Web Audio API synthesizer for acoustic system clicks, boss kill fanfares, level-up chimes, and deep sub-bass Arise resonance (no external audio files required, toggleable via SFX button).
-- **Persistent Local State & Schema Migration**: Zustand 5 with client-side `localStorage` synchronization under version 3 schema migration, automatically purging deprecated seeded demo records while recalculating earned progression from genuine session logs.
-
----
-
-## 🛠️ Tech Stack
-
-- **Framework**: Next.js 15 (App Router)
-- **Language**: TypeScript (strict typing with zero `any`)
-- **Styling**: Vanilla CSS (Tailored dark void palette `#030508`, Electric Cyan `#00f2ff`, Vivid Violet `#8b5cf6`, Critical Crimson `#ff0033`, CRT scanlines, glassmorphism)
-- **State Management**: Zustand 5 with persistent storage and v3 data migration
-- **Icons**: Lucide React
-- **Celebrations**: Canvas Confetti
-- **Audio**: Web Audio API Procedural Synthesizer
+- **Ergonomic Bottom Navigation**: 5 high-value touch targets (`HOME`, `GATES`, `QUESTS`, `ARENA`, `STATUS`).
+- **Cyber HUD Status Bar**: Level progress, rank badge, codename, and audio toggle. Auto-hides during active raids and camera sessions.
+- **Futuristic Audio Engine**: Web Audio API procedural synthesizer for acoustic clicks, fanfares, and Arise resonance.
+- **Dual Offline / Cloud Backend**: Operates 100% offline via localStorage adapters or syncs in real-time when Supabase is configured.
 
 ---
 
@@ -59,29 +84,28 @@
 git clone https://github.com/Pheonix-666/Arise.git
 cd Arise
 
-# Install dependencies
+# Install web dependencies
 npm install
 
-# Run the development server (standard)
+# Run the development server
 npm run dev
 
-# Run with HTTPS (Recommended for testing camera on mobile devices over LAN)
-npm run dev -- --experimental-https
+# Run full test suite (94 tests)
+npm test
 
-# Open in browser (mobile view recommended)
-http://localhost:3000
+# Build production bundle (17 static routes)
+npm run build
 ```
 
-### 📱 Testing Camera on Mobile Devices
-To test camera rep-counting on a real phone:
-1. Ensure your phone and development machine are on the same local Wi-Fi network.
-2. Run `npm run dev -- --experimental-https` or expose the local port via an HTTPS tunnel (e.g. Cloudflare Tunnels or ngrok).
-3. Mobile browsers require a secure origin (`https://` or `http://localhost`) to allow `navigator.mediaDevices.getUserMedia`.
-4. Open the camera page at `/missions/camera` or engage any trial in the **Arena** or **Combat Arts** tab.
+### 📷 Dedicated Python Bodyweight Tracker
 
-### 🌐 Supabase Backend Configuration (Optional)
-To enable real-time multi-hunter Arena challenges and friendships:
-1. Follow setup instructions in [`supabase/README.md`](file:///d:/Project/LevelUp/supabase/README.md).
-2. Execute [`supabase/migrations/001_init.sql`](file:///d:/Project/LevelUp/supabase/migrations/001_init.sql) in your Supabase SQL editor.
-3. Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
-4. Without Supabase configured, ARISE runs 100% offline automatically via local adapters.
+```bash
+# Install vision dependencies
+pip install -r python/requirements.txt
+
+# Run push-up tracker with live webcam and HUD
+python python/bodyweight_tracker.py --exercise push_up
+
+# Run automated Python tests
+python python/test_tracker.py
+```

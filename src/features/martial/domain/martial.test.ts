@@ -91,4 +91,40 @@ describe('Camera Martial Strike Counters', () => {
 
     expect(res.strikes).toBe(1);
   });
+
+  it('flags dropped guard while punching', () => {
+    const counter = createBoxingPunchCounter();
+    const lms: Landmark[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
+
+    // Left arm punches straight out
+    lms[POSE_LANDMARKS.LEFT_SHOULDER] = { x: 0.3, y: 0.3, visibility: 0.9 };
+    lms[POSE_LANDMARKS.LEFT_ELBOW] = { x: 0.5, y: 0.3, visibility: 0.9 };
+    lms[POSE_LANDMARKS.LEFT_WRIST] = { x: 0.7, y: 0.3, visibility: 0.9 };
+    // Right arm hangs straight down (dropped guard)
+    lms[POSE_LANDMARKS.RIGHT_SHOULDER] = { x: 0.3, y: 0.3, visibility: 0.9 };
+    lms[POSE_LANDMARKS.RIGHT_ELBOW] = { x: 0.3, y: 0.5, visibility: 0.9 };
+    lms[POSE_LANDMARKS.RIGHT_WRIST] = { x: 0.3, y: 0.7, visibility: 0.9 };
+
+    const res = counter.processFrame(lms, 0);
+    expect(res.feedback).toContain('Guard dropped');
+  });
+
+  it('counts right-leg high kicks in taekwondo counter', () => {
+    const counter = createTaekwondoKickCounter();
+    const lms: Landmark[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.1 }));
+
+    // Right leg extended high: hip (0.5, 0.5), knee (0.65, 0.45), ankle (0.8, 0.4) -> knee ~180, ankle.y <= hip.y + 0.15
+    lms[POSE_LANDMARKS.RIGHT_HIP] = { x: 0.5, y: 0.5, visibility: 0.9 };
+    lms[POSE_LANDMARKS.RIGHT_KNEE] = { x: 0.65, y: 0.45, visibility: 0.9 };
+    lms[POSE_LANDMARKS.RIGHT_ANKLE] = { x: 0.8, y: 0.4, visibility: 0.9 };
+
+    counter.processFrame(lms, 0);
+
+    // Lower right ankle back down (> hip.y + 0.25)
+    lms[POSE_LANDMARKS.RIGHT_KNEE] = { x: 0.52, y: 0.7, visibility: 0.9 };
+    lms[POSE_LANDMARKS.RIGHT_ANKLE] = { x: 0.5, y: 0.9, visibility: 0.9 };
+
+    const res = counter.processFrame(lms, 450);
+    expect(res.strikes).toBe(1);
+  });
 });

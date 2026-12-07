@@ -2,9 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { UserProfile } from '@/types';
 import {
   eventFromLevelUp,
-  eventFromRankUp,
-  eventFromPr,
-  eventFromWeekClear,
   eventFromAward,
 } from './eventFactories';
 

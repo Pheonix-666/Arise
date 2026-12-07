@@ -1,0 +1,477 @@
+/* ── Arena & Challenge Mode Pure CSS ──────────────────────────────────────── */
+
+.ar-container {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ar-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border-radius: 14px;
+  background: #0a0e14;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ar-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ar-shield-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(0, 242, 255, 0.1);
+  border: 1px solid rgba(0, 242, 255, 0.35);
+  color: #00f2ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ar-hunter-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.ar-rank-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(0, 242, 255, 0.16);
+  color: #00f2ff;
+}
+
+.ar-subtext {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.ar-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ar-btn-ghost {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #111722;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ar-net-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #111722;
+  color: #94a3b8;
+}
+
+.ar-net-badge.is-online {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.ar-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.ar-tab {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0a0e14;
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ar-tab.is-active {
+  background: #111722;
+  border-color: rgba(0, 242, 255, 0.45);
+  color: #00f2ff;
+}
+
+.ar-section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ar-section-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+.ar-issue-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgba(0, 242, 255, 0.14);
+  border: 1px solid rgba(0, 242, 255, 0.38);
+  color: #00f2ff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ar-reminder-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.ar-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: #0a0e14;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ar-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ar-cat-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(0, 242, 255, 0.12);
+  color: #00f2ff;
+  display: inline-block;
+}
+
+.ar-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-top: 6px;
+}
+
+.ar-card-rules {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+.ar-stake-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(244, 63, 94, 0.28);
+  color: #fda4af;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ar-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ar-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ar-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ar-progress-fill {
+  height: 100%;
+  background: #00f2ff;
+  transition: width 0.2s ease;
+}
+
+.ar-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ar-lb-btn {
+  min-height: 40px;
+  background: transparent;
+  border: none;
+  color: #fbbf24;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ar-action-btn {
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: none;
+  background: #00f2ff;
+  color: #030508;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ar-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #e2e8f0;
+}
+
+.ar-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.ar-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #030508;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  font-family: var(--font-mono);
+}
+
+.ar-submit-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  border: none;
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+/* ── Hunter Feed, Proof-of-Progress & Guilds ──────────────────────────────── */
+
+.ar-tabs.ar-tabs-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.ar-proof-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ar-proof-badge.is-verified {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #34d399;
+}
+
+.ar-proof-badge.is-manual {
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #94a3b8;
+}
+
+.ar-feed-metric {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+.ar-follow-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #111722;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ar-follow-btn.is-following {
+  border-color: rgba(0, 242, 255, 0.45);
+  background: rgba(0, 242, 255, 0.1);
+  color: #00f2ff;
+}
+
+.ar-feed-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ar-respect-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #111722;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ar-respect-btn.is-active {
+  background: rgba(0, 242, 255, 0.14);
+  border-color: rgba(0, 242, 255, 0.45);
+  color: #00f2ff;
+}
+
+.ar-comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.ar-comment-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.ar-comment-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.ar-guild-rank {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fbbf24;
+}
+
+.ar-guild-reward {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 242, 255, 0.06);
+  border: 1px solid rgba(0, 242, 255, 0.18);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.ar-btn-ghost.is-joined {
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+}

@@ -134,6 +134,11 @@ export function buildCardData(
   // Strictly enforce privacy: hidden fields MUST BE ABSENT (undefined)
   if (options.privacy.showStats) {
     cardData.subline = formatSubline(event);
+    cardData.streakDays = event.streakDays;
+    cardData.xpEarned = event.xpEarned;
+  }
+  if (event.verification) {
+    cardData.verification = event.verification;
   }
   if (options.privacy.showName) {
     cardData.hunterName = user.displayName;

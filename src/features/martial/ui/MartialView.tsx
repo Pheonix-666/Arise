@@ -5,18 +5,24 @@ import { useRouter } from 'next/navigation';
 import { useStore } from '@/store/useStore';
 import { DisciplineId, Drill } from '../domain/types';
 import { DRILLS } from '../domain/catalog';
+import { evaluateMartialAchievements } from '../domain/progression';
 import { MartialDisclaimer } from './MartialDisclaimer';
 import { DisciplineSelector } from './DisciplineSelector';
 import { DrillCard } from './DrillCard';
 import { GuidedDrillModal } from './GuidedDrillModal';
-import { Swords, Award } from 'lucide-react';
+import { Swords, Award, Calendar, Trophy } from 'lucide-react';
+import './martial.css';
+
+const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export const MartialView: React.FC = () => {
   const router = useRouter();
   const martialLevels = useStore((s) => s.martial.martialLevels);
   const martialSessions = useStore((s) => s.martial.martialSessions);
   const selectedDiscipline = useStore((s) => s.martial.selectedDiscipline);
+  const weeklySchedule = useStore((s) => s.martial.weeklySchedule || ['Mon', 'Wed', 'Fri']);
   const setSelectedDiscipline = useStore((s) => s.martial.setSelectedDiscipline);
+  const setWeeklySchedule = useStore((s) => s.martial.setWeeklySchedule);
   const recordMartialSession = useStore((s) => s.martial.recordMartialSession);
 
   const [activeGuidedDrill, setActiveGuidedDrill] = useState<Drill | null>(null);
@@ -31,11 +37,23 @@ export const MartialView: React.FC = () => {
 
   const currentLevel = martialLevels[selectedDiscipline] || 1;
   const drills = DRILLS.filter((d) => d.disciplineId === selectedDiscipline);
+  const unlockedBadges = evaluateMartialAchievements(martialSessions, martialLevels);
+
+  const weekAgoMs = Date.now() - 7 * 86400000;
+  const sessionsThisWeek = martialSessions.filter((s) => s.completedAt >= weekAgoMs).length;
+  const weeklyTarget = Math.max(1, weeklySchedule.length);
+
+  const toggleScheduleDay = (day: string) => {
+    const exists = weeklySchedule.includes(day);
+    const next = exists
+      ? weeklySchedule.filter((d) => d !== day)
+      : [...weeklySchedule, day];
+    setWeeklySchedule(next);
+  };
 
   const handleEngageDrill = (drill: Drill) => {
     if (drill.type === 'camera') {
-      // Directs to camera optical tracking
-      router.push(`/missions/camera?exerciseId=push_up&martialDrill=${drill.id}`);
+      router.push(`/missions/camera?martialDrill=${drill.id}`);
     } else {
       setActiveGuidedDrill(drill);
     }
@@ -61,39 +79,67 @@ export const MartialView: React.FC = () => {
       activeGuidedDrill.primaryStat
     );
 
-    setToastMessage(`Logged drill session! +${res.effectiveXp} XP earned.`);
+    setToastMessage(`Logged drill session (+${res.effectiveXp} XP earned).`);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto pb-24 px-4 pt-4">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+    <div className="ma-container">
+      <div className="ma-header">
         <div>
-          <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 font-bold flex items-center gap-1.5">
-            <Swords className="w-3.5 h-3.5" />
-            Combat Arts Protocol
+          <div className="ma-eyebrow">
+            <Swords size={14} />
+            <span>Combat Arts Protocol</span>
           </div>
-          <h2 className="text-xl font-black text-slate-100 tracking-wide uppercase mt-0.5">
-            Martial Training
-          </h2>
+          <h2 className="ma-title">Martial Training</h2>
         </div>
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 font-mono text-xs text-amber-300">
-          <Award className="w-3.5 h-3.5" />
-          {martialSessions.length} Drills
+        <div className="ma-count-pill">
+          <Award size={14} />
+          <span>{martialSessions.length} Drills</span>
         </div>
       </div>
 
       <MartialDisclaimer />
 
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="mb-4 p-3 rounded-xl bg-cyan-950/80 border border-cyan-500/40 text-cyan-200 text-xs font-semibold animate-fade-in text-center">
-          {toastMessage}
-        </div>
-      )}
+      {toastMessage && <div className="ma-toast">{toastMessage}</div>}
 
-      {/* Discipline Selector */}
+      {/* Training Schedule Planner & Mastery Badges */}
+      <div className="ma-panel">
+        <div className="ma-panel-head">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Calendar size={14} style={{ color: 'var(--cyan-primary)' }} />
+            Weekly Practice Planner
+          </span>
+          <span className="ma-panel-meta">
+            {sessionsThisWeek}/{weeklyTarget} sessions this week
+          </span>
+        </div>
+
+        <div className="ma-days-row">
+          {DAYS_OF_WEEK.map((day) => (
+            <button
+              key={day}
+              type="button"
+              onClick={() => toggleScheduleDay(day)}
+              className={`ma-day-btn ${weeklySchedule.includes(day) ? 'is-active' : ''}`}
+            >
+              {day}
+            </button>
+          ))}
+        </div>
+
+        {unlockedBadges.length > 0 && (
+          <div className="ma-badges-row">
+            {unlockedBadges.map((b) => (
+              <span key={b.id} className="ma-badge-chip" title={b.description}>
+                <Trophy size={12} />
+                <span>{b.title}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
       <DisciplineSelector
         selected={selectedDiscipline}
         onSelect={setSelectedDiscipline}
@@ -101,22 +147,19 @@ export const MartialView: React.FC = () => {
         sessionCounts={sessionCounts}
       />
 
-      {/* Drill List */}
-      <div className="space-y-3">
-        <div className="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
-          Available Drills (Level {currentLevel})
-        </div>
-        {drills.map((drill) => (
-          <DrillCard
-            key={drill.id}
-            drill={drill}
-            userLevel={currentLevel}
-            onEngage={handleEngageDrill}
-          />
-        ))}
+      <div className="ma-section-label">
+        Available Drills (Level {currentLevel})
       </div>
+      {drills.map((drill) => (
+        <DrillCard
+          key={drill.id}
+          drill={drill}
+          userLevel={currentLevel}
+          completedCount={martialSessions.filter((s) => s.drillId === drill.id).length}
+          onEngage={handleEngageDrill}
+        />
+      ))}
 
-      {/* Guided Drill Modal */}
       <GuidedDrillModal
         drill={activeGuidedDrill}
         onClose={() => setActiveGuidedDrill(null)}

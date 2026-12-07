@@ -2,8 +2,15 @@
 
 import React, { useState } from 'react';
 import BottomSheet from '@/shared/ui/BottomSheet';
-import { HunterProfile } from '@/features/social/contracts';
+import { HunterProfile } from '../contracts';
 import { User, ShieldCheck } from 'lucide-react';
+
+interface HunterProfileDetails {
+  hunterName: string;
+  specialty: string;
+  bio: string;
+  isPublic: boolean;
+}
 
 interface HunterProfileModalProps {
   isOpen: boolean;
@@ -13,6 +20,7 @@ interface HunterProfileModalProps {
   defaultLevel: number;
   defaultRank: string;
   onSave: (hunterName: string) => void;
+  onSaveDetails?: (details: HunterProfileDetails) => void;
 }
 
 export const HunterProfileModal: React.FC<HunterProfileModalProps> = ({
@@ -23,54 +31,112 @@ export const HunterProfileModal: React.FC<HunterProfileModalProps> = ({
   defaultLevel,
   defaultRank,
   onSave,
+  onSaveDetails,
 }) => {
   const [name, setName] = useState(currentProfile?.hunterName || defaultName || 'Hunter');
+  const [specialty, setSpecialty] = useState(
+    currentProfile?.specialty || 'Hybrid Athlete · Calisthenics & Boxing'
+  );
+  const [bio, setBio] = useState(
+    currentProfile?.bio || 'Training consistently with optical verification.'
+  );
+  const [isPublic, setIsPublic] = useState(currentProfile?.isPublic ?? true);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onSave(name.trim());
+    const cleanName = name.trim();
+    onSave(cleanName);
+    if (onSaveDetails) {
+      onSaveDetails({
+        hunterName: cleanName,
+        specialty: specialty.trim(),
+        bio: bio.trim(),
+        isPublic,
+      });
+    }
     onClose();
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="HUNTER IDENTIFICATION">
-      <form onSubmit={handleSubmit} className="space-y-4 text-slate-200">
-        <div className="flex items-center gap-3 p-3 bg-slate-900/80 border border-slate-700/60 rounded-xl">
-          <div className="w-10 h-10 rounded-lg bg-cyan-950 flex items-center justify-center text-cyan-400 font-bold border border-cyan-500/40">
-            <User className="w-5 h-5" />
+    <BottomSheet isOpen={isOpen} onClose={onClose} title="HUNTER PROFILE">
+      <form onSubmit={handleSubmit} className="ar-form">
+        <div className="ar-card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <div className="ar-shield-box">
+            <User size={16} />
           </div>
           <div>
-            <div className="text-xs uppercase font-mono tracking-wider text-slate-400">
-              Rank {defaultRank} Hunter
-            </div>
-            <div className="text-sm font-black text-slate-100">
-              Level {defaultLevel}
-            </div>
+            <div className="ar-subtext">Rank {defaultRank} Hunter</div>
+            <div className="ar-hunter-name">Level {defaultLevel}</div>
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5 font-mono">
-            Codename / Hunter Name
-          </label>
+          <label className="ar-label">Codename / Hunter Name</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={24}
-            className="w-full px-4 py-3 bg-black/70 border border-slate-700 rounded-xl text-slate-100 font-mono text-sm focus:outline-none focus:border-cyan-400"
+            className="ar-input"
             placeholder="e.g. ShadowMonarch"
             required
           />
         </div>
 
+        <div>
+          <label className="ar-label">Athletic Specialty</label>
+          <input
+            type="text"
+            value={specialty}
+            onChange={(e) => setSpecialty(e.target.value)}
+            maxLength={48}
+            className="ar-input"
+            placeholder="e.g. Calisthenics & Boxing"
+          />
+        </div>
+
+        <div>
+          <label className="ar-label">Public Bio / Motto</label>
+          <input
+            type="text"
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            maxLength={120}
+            className="ar-input"
+            placeholder="What are you building toward?"
+          />
+        </div>
+
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '10px 12px',
+            borderRadius: 10,
+            background: '#030508',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            cursor: 'pointer',
+          }}
+        >
+          <span className="ar-subtext" style={{ color: '#e2e8f0' }}>
+            Public Hunter Profile &amp; Verification Badge
+          </span>
+          <input
+            type="checkbox"
+            checked={isPublic}
+            onChange={(e) => setIsPublic(e.target.checked)}
+          />
+        </label>
+
         <button
           type="submit"
-          className="flex items-center justify-center gap-2 w-full min-h-[48px] px-4 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-cyan-500/25 transition-all text-xs uppercase tracking-wider"
+          className="ar-action-btn"
+          style={{ width: '100%', minHeight: 48, justifyContent: 'center' }}
         >
-          <ShieldCheck className="w-4 h-4" />
-          Confirm Identification
+          <ShieldCheck size={16} />
+          <span>Save Profile</span>
         </button>
       </form>
     </BottomSheet>

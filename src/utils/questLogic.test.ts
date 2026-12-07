@@ -6,6 +6,8 @@ import {
   checkAndResetQuests,
   calculateQuestXp,
   MAX_DAILY_XP_SLOTS,
+  computeProductivityStats,
+  getQuestsForDate,
 } from './questLogic';
 import { Quest } from '../types';
 
@@ -235,6 +237,32 @@ describe('questLogic - Milestone M1', () => {
         streak: 2, // Incremented this morning because yesterday was done
       };
       expect(isQuestMissedYesterday(completedTodayAfterDoneYesterday, today, yesterday)).toBe(false);
+    });
+  });
+
+  describe('computeProductivityStats & getQuestsForDate', () => {
+    it('computes completion rate, best streak, integrated count, and category breakdown', () => {
+      const sample: Quest[] = [
+        { ...baseDailyQuest, id: 'a', completed: true, streak: 4, category: 'Body', linkedAction: { type: 'workout', label: 'Leg Day' } },
+        { ...baseOneTimeQuest, id: 'b', completed: false, category: 'Work', scheduledDate: '2026-12-07' },
+        { ...baseOneTimeQuest, id: 'c', completed: true, category: 'Mind' },
+      ];
+      const stats = computeProductivityStats(sample);
+      expect(stats.total).toBe(3);
+      expect(stats.completed).toBe(2);
+      expect(stats.completionRate).toBe(67);
+      expect(stats.bestStreak).toBe(4);
+      expect(stats.integratedCount).toBe(1);
+      expect(stats.byCategory.Body).toEqual({ total: 1, completed: 1 });
+      expect(stats.byCategory.Work).toEqual({ total: 1, completed: 0 });
+    });
+
+    it('filters quests scheduled or completed on a specific date', () => {
+      const sample: Quest[] = [
+        { ...baseOneTimeQuest, id: 's1', scheduledDate: '2026-12-10' },
+        { ...baseOneTimeQuest, id: 's2', scheduledDate: '2026-12-11' },
+      ];
+      expect(getQuestsForDate(sample, '2026-12-10').map((q) => q.id)).toEqual(['s1']);
     });
   });
 });

@@ -169,6 +169,12 @@ export type TaskDifficulty = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
 export type QuestType = 'daily' | 'one-time';
 export type QuestCategory = 'Body' | 'Mind' | 'Work' | 'Custom';
 
+export interface QuestLinkedAction {
+  type: 'workout' | 'martial';
+  targetId?: string;
+  label: string;
+}
+
 export interface Quest {
   id: string;
   title: string;
@@ -179,6 +185,9 @@ export interface Quest {
   type: QuestType;
   category: QuestCategory;
   lastCompletedDate?: string; // local YYYY-MM-DD
+  scheduledDate?: string; // local YYYY-MM-DD for calendar planner
+  reminderTime?: string; // HH:MM
+  linkedAction?: QuestLinkedAction;
   streak: number;
   order: number;
   dueDate?: number;

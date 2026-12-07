@@ -8,73 +8,150 @@ import {
   RepCountResult,
   CameraSessionSummary,
 } from '../domain/types';
-import { exponentialSmoothing } from '../domain/geometry';
+import { exponentialSmoothing, isExerciseBodyReady } from '../domain/geometry';
 import { createRepCounter, RepCounter } from '../domain/repCounter';
 import { createMediaPipePoseDetector } from '../data/mediaPipePoseDetector';
 import { SkeletonCanvas } from './SkeletonCanvas';
 import { SetupGuidance } from './SetupGuidance';
 import { CameraPermissionCard } from './CameraPermissionCard';
 import { FinishCameraSummaryModal } from './FinishCameraSummaryModal';
-import { ArrowLeft, Volume2, VolumeX, SwitchCamera, StopCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  Volume2,
+  VolumeX,
+  SwitchCamera,
+  StopCircle,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
+import './camera.css';
 
 interface CameraViewProps {
   exercise: SupportedExercise;
   exerciseName?: string;
-  onSaveSet: (reps: number, avgConfidence: number, formFlags: string[]) => void;
+  backHref?: string;
+  customCounter?: RepCounter;
+  allowExerciseSwitch?: boolean;
+  initialAudioEnabled?: boolean;
+  onAudioToggle?: (enabled: boolean) => void;
+  onExerciseChange?: (exercise: SupportedExercise) => void;
+  onSaveSet: (
+    reps: number,
+    avgConfidence: number,
+    formFlags: string[],
+    wasAdjusted?: boolean
+  ) => void | Promise<void>;
+}
+
+const INITIAL_RESULT: RepCountResult = {
+  reps: 0,
+  partialReps: 0,
+  currentPhase: 'up',
+  currentAngle: 180,
+  formFlags: [],
+  avgConfidence: 0,
+  lastRepDurationMs: 0,
+  isUnverified: false,
+};
+
+function formatTimer(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 
 export const CameraView: React.FC<CameraViewProps> = ({
-  exercise,
-  exerciseName = 'Exercise',
+  exercise: initialExercise,
+  exerciseName,
+  backHref = '/missions',
+  customCounter,
+  allowExerciseSwitch = false,
+  initialAudioEnabled = true,
+  onAudioToggle,
+  onExerciseChange,
   onSaveSet,
 }) => {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  const [exercise, setExercise] = useState<SupportedExercise>(initialExercise);
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
-  const [audioEnabled, setAudioEnabled] = useState(true);
+  const [audioEnabled, setAudioEnabled] = useState(initialAudioEnabled);
   const [permissionError, setPermissionError] = useState<
     'denied' | 'not_found' | 'insecure' | 'unknown' | null
   >(null);
 
+  const [isModelReady, setIsModelReady] = useState(false);
   const [isCalibrating, setIsCalibrating] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [viewport, setViewport] = useState({ width: 390, height: 844 });
+  const [videoDims, setVideoDims] = useState({ width: 640, height: 480 });
+
   const [landmarks, setLandmarks] = useState<Landmark[] | null>(null);
-  const [repResult, setRepResult] = useState<RepCountResult>({
-    reps: 0, partialReps: 0, currentPhase: 'up', currentAngle: 180,
-    formFlags: [], avgConfidence: 0, lastRepDurationMs: 0, isUnverified: false,
-  });
+  const [repResult, setRepResult] = useState<RepCountResult>(INITIAL_RESULT);
 
   const [isFinished, setIsFinished] = useState(false);
   const [sessionSummary, setSessionSummary] = useState<CameraSessionSummary | null>(null);
 
   const detectorRef = useRef(createMediaPipePoseDetector());
-  const counterRef = useRef<RepCounter>(createRepCounter(exercise));
+  const counterRef = useRef<RepCounter>(customCounter ?? createRepCounter(initialExercise));
   const smoothedRef = useRef<Landmark[] | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const lastProcessedTimeRef = useRef(0);
   const streamRef = useRef<MediaStream | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
-  // Play audio cue
-  const playBeep = useCallback((freq = 587.33, duration = 0.12) => {
-    if (!audioEnabled || typeof window === 'undefined') return;
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      gain.gain.setValueAtTime(0.15, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duration);
-    } catch {
-      // AudioContext not allowed before user interaction
-    }
-  }, [audioEnabled]);
+  const handleSelectExercise = (nextEx: SupportedExercise) => {
+    setExercise(nextEx);
+    counterRef.current = customCounter ?? createRepCounter(nextEx);
+    setRepResult(INITIAL_RESULT);
+    onExerciseChange?.(nextEx);
+  };
+
+  // Keep viewport size accurate on rotation/resize
+  useEffect(() => {
+    const syncSize = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    };
+    syncSize();
+    window.addEventListener('resize', syncSize);
+    return () => window.removeEventListener('resize', syncSize);
+  }, []);
+
+  // Reusable AudioContext beep (avoids browser max-AudioContext exhaustion)
+  const playBeep = useCallback(
+    (freq = 587.33, duration = 0.12) => {
+      if (!audioEnabled || typeof window === 'undefined') return;
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+          audioCtxRef.current = new AudioCtx();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch {
+        // AudioContext blocked before gesture
+      }
+    },
+    [audioEnabled]
+  );
 
   // Camera stream setup & cleanup
   const startCamera = useCallback(async () => {
@@ -89,7 +166,12 @@ export const CameraView: React.FC<CameraViewProps> = ({
         streamRef.current.getTracks().forEach((t) => t.stop());
       }
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { max: 30 } },
+        video: {
+          facingMode,
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          frameRate: { max: 30 },
+        },
         audio: false,
       });
       streamRef.current = stream;
@@ -110,8 +192,14 @@ export const CameraView: React.FC<CameraViewProps> = ({
   }, [facingMode]);
 
   useEffect(() => {
+    let active = true;
     startCamera();
-    detectorRef.current.init().catch(console.error);
+    detectorRef.current
+      .init()
+      .then(() => {
+        if (active) setIsModelReady(true);
+      })
+      .catch(console.error);
 
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden' && streamRef.current) {
@@ -123,24 +211,43 @@ export const CameraView: React.FC<CameraViewProps> = ({
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
+      active = false;
       document.removeEventListener('visibilitychange', handleVisibility);
       if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+      }
       detectorRef.current.dispose();
     };
   }, [startCamera]);
 
-  // Main Detection Loop (throttled ~20fps)
+  // Active tracking timer
   useEffect(() => {
-    let prevReps = 0;
+    if (isCalibrating || countdown !== null || isPaused || isFinished) return;
+    const id = setInterval(() => {
+      setElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [isCalibrating, countdown, isPaused, isFinished]);
+
+  // Main Detection Loop (~15fps)
+  useEffect(() => {
+    let prevReps = repResult.reps;
 
     const loop = (now: number) => {
       animFrameRef.current = requestAnimationFrame(loop);
-      if (now - lastProcessedTimeRef.current < 50) return; // ~20fps
+      if (now - lastProcessedTimeRef.current < 66) return;
       lastProcessedTimeRef.current = now;
 
       const video = videoRef.current;
       if (!video || video.readyState < 2) return;
+
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        if (videoDims.width !== video.videoWidth || videoDims.height !== video.videoHeight) {
+          setVideoDims({ width: video.videoWidth, height: video.videoHeight });
+        }
+      }
 
       const rawLandmarks = detectorRef.current.detect(video, now);
       if (rawLandmarks) {
@@ -150,10 +257,10 @@ export const CameraView: React.FC<CameraViewProps> = ({
         smoothedRef.current = smoothed;
         setLandmarks(smoothed);
 
-        if (!isCalibrating && countdown === null) {
+        if (!isCalibrating && countdown === null && !isPaused) {
           const res = counterRef.current.processFrame(smoothed, now);
           if (res.reps > prevReps) {
-            playBeep(880, 0.15); // High beep on rep complete
+            playBeep(880, 0.14);
             prevReps = res.reps;
           }
           setRepResult(res);
@@ -165,10 +272,14 @@ export const CameraView: React.FC<CameraViewProps> = ({
     return () => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, [isCalibrating, countdown, playBeep]);
+  }, [isCalibrating, countdown, isPaused, playBeep, repResult.reps, videoDims.width, videoDims.height]);
 
   const handleStartTracking = () => {
     setIsCalibrating(false);
+    setIsPaused(false);
+    setElapsedSeconds(0);
+    counterRef.current.reset();
+    setRepResult(INITIAL_RESULT);
     setCountdown(3);
     const interval = setInterval(() => {
       setCountdown((c) => {
@@ -183,128 +294,170 @@ export const CameraView: React.FC<CameraViewProps> = ({
     }, 1000);
   };
 
+  const handleResetSet = () => {
+    counterRef.current.reset();
+    setRepResult(INITIAL_RESULT);
+    setElapsedSeconds(0);
+  };
+
   const handleFinish = () => {
-    const summary = counterRef.current.getSummary();
+    const summary = counterRef.current.getSummary(Math.max(1, elapsedSeconds));
     setSessionSummary(summary);
     setIsFinished(true);
   };
+
+  const handleToggleAudio = () => {
+    const next = !audioEnabled;
+    setAudioEnabled(next);
+    onAudioToggle?.(next);
+  };
+
+  const displayTitle =
+    exerciseName ??
+    (exercise === 'push_up' ? 'Push-Ups' : exercise === 'squat' ? 'Squats' : 'Sit-Ups');
+
+  const bodyReady = customCounter
+    ? landmarks !== null && landmarks.length > 0
+    : isExerciseBodyReady(landmarks, exercise, 0.55);
 
   if (permissionError) {
     return (
       <CameraPermissionCard
         errorType={permissionError}
         onRetry={startCamera}
-        onManualFallback={() => router.push('/missions')}
+        onManualFallback={() => router.push(backHref)}
       />
     );
   }
 
   return (
-    <div className="relative w-full h-[100dvh] bg-black overflow-hidden select-none">
-      {/* Video stream */}
+    <div className="cam-shell">
+      {/* Live Camera Feed */}
       <video
         ref={videoRef}
         playsInline
         muted
         autoPlay
-        className={`absolute inset-0 w-full h-full object-cover ${
-          facingMode === 'user' ? 'scale-x-[-1]' : ''
-        }`}
+        className={`cam-video ${facingMode === 'user' ? 'is-mirrored' : ''}`}
       />
 
-      {/* Skeleton canvas overlay */}
+      {/* Accurate Aspect-Matched Skeleton Overlay */}
       <SkeletonCanvas
         landmarks={landmarks}
-        width={typeof window !== 'undefined' ? window.innerWidth : 640}
-        height={typeof window !== 'undefined' ? window.innerHeight : 480}
+        width={viewport.width}
+        height={viewport.height}
+        videoWidth={videoDims.width}
+        videoHeight={videoDims.height}
         isMirrored={facingMode === 'user'}
+        exercise={customCounter ? undefined : exercise}
+        isDepthReached={repResult.currentPhase === 'bottom'}
       />
 
-      {/* HUD: Top Bar */}
-      <div className="absolute top-0 inset-x-0 z-20 flex items-center justify-between p-4 bg-gradient-to-b from-black/80 to-transparent">
+      {/* Top Bar */}
+      <div className="cam-topbar">
         <button
-          onClick={() => router.push('/missions')}
-          className="w-11 h-11 flex items-center justify-center rounded-xl bg-slate-900/60 border border-slate-700/60 text-slate-200"
-          aria-label="Back to missions"
+          type="button"
+          onClick={() => router.push(backHref)}
+          className="cam-icon-btn"
+          aria-label="Back"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft size={18} />
         </button>
 
-        <div className="text-center">
-          <div className="text-xs uppercase tracking-widest text-cyan-400 font-bold">
-            {exerciseName}
-          </div>
-          <div className="text-[10px] uppercase text-slate-400 tracking-wider">
-            Optical Sensor
-          </div>
+        <div className="cam-top-title-box">
+          <div className="cam-top-title">{displayTitle}</div>
+          <div className="cam-top-sub">On-device sensor</div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="cam-top-actions">
           <button
+            type="button"
             onClick={() => setFacingMode((m) => (m === 'user' ? 'environment' : 'user'))}
-            className="w-11 h-11 flex items-center justify-center rounded-xl bg-slate-900/60 border border-slate-700/60 text-slate-200"
+            className="cam-icon-btn"
             aria-label="Flip camera"
           >
-            <SwitchCamera className="w-5 h-5" />
+            <SwitchCamera size={18} />
           </button>
           <button
-            onClick={() => setAudioEnabled((a) => !a)}
-            className="w-11 h-11 flex items-center justify-center rounded-xl bg-slate-900/60 border border-slate-700/60 text-slate-200"
-            aria-label={audioEnabled ? 'Mute' : 'Unmute'}
+            type="button"
+            onClick={handleToggleAudio}
+            className="cam-icon-btn"
+            aria-label={audioEnabled ? 'Mute audio cues' : 'Unmute audio cues'}
           >
-            {audioEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+            {audioEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
         </div>
       </div>
 
-      {/* Setup / Calibration Overlay */}
+      {/* Setup / Calibration Screen */}
       {isCalibrating && (
         <SetupGuidance
           exercise={exercise}
-          isReady={landmarks !== null && landmarks.length > 0}
+          exerciseName={displayTitle}
+          isReady={bodyReady}
+          isModelReady={isModelReady}
+          allowExerciseSwitch={allowExerciseSwitch}
+          onSelectExercise={handleSelectExercise}
           onStart={handleStartTracking}
+          onManualFallback={() => router.push(backHref)}
         />
       )}
 
       {/* 3-2-1 Countdown */}
       {countdown !== null && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-none">
-          <div className="text-8xl font-black text-cyan-400 animate-ping">
-            {countdown}
-          </div>
+        <div className="cam-countdown-overlay">
+          <div className="cam-countdown-num">{countdown}</div>
+          <div className="cam-countdown-label">Get into starting position</div>
         </div>
       )}
 
       {/* Active Workout HUD */}
       {!isCalibrating && countdown === null && (
         <>
-          {/* Main Rep Display */}
-          <div className="absolute inset-x-0 top-24 z-20 flex flex-col items-center pointer-events-none">
-            <div className="text-7xl font-black text-cyan-400 tracking-tight drop-shadow-[0_0_16px_rgba(0,242,255,0.4)]">
-              {repResult.reps}
-            </div>
-            <div className="mt-1 px-3 py-1 bg-black/60 backdrop-blur-md border border-cyan-500/40 rounded-full text-xs font-bold uppercase tracking-widest text-cyan-300">
-              Phase: {repResult.currentPhase}
+          <div className="cam-hud-top">
+            <div className="cam-rep-count">{repResult.reps}</div>
+            <div className="cam-hud-pills">
+              <span className={`cam-hud-pill ${isPaused ? 'is-paused' : 'is-accent'}`}>
+                {isPaused ? 'Paused' : `Phase: ${repResult.currentPhase}`}
+              </span>
+              <span className="cam-hud-pill">{formatTimer(elapsedSeconds)}</span>
+              {repResult.partialReps > 0 && (
+                <span className="cam-hud-pill">Partials: {repResult.partialReps}</span>
+              )}
+              {repResult.currentAngle > 0 && (
+                <span className="cam-hud-pill">{repResult.currentAngle}°</span>
+              )}
             </div>
           </div>
 
-          {/* Form Feedback Cue */}
           {repResult.feedbackMessage && (
-            <div className="absolute inset-x-4 bottom-24 z-20 flex justify-center pointer-events-none">
-              <div className="px-4 py-2 bg-slate-900/90 border border-slate-700 rounded-full text-xs font-semibold text-slate-200 shadow-lg text-center backdrop-blur-md">
-                {repResult.feedbackMessage}
-              </div>
+            <div className="cam-feedback-wrap">
+              <div className="cam-feedback-chip">{repResult.feedbackMessage}</div>
             </div>
           )}
 
-          {/* Bottom Bar: Stop / Finish */}
-          <div className="absolute bottom-6 inset-x-4 z-20 flex justify-center">
+          <div className="cam-bottom-controls">
             <button
-              onClick={handleFinish}
-              className="flex items-center justify-center gap-2 w-full max-w-sm min-h-[52px] px-6 py-3.5 bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white font-bold rounded-xl shadow-lg shadow-rose-950/40 uppercase tracking-wider text-sm transition-all"
+              type="button"
+              onClick={() => setIsPaused((p) => !p)}
+              className="cam-ctrl-btn"
+              aria-label={isPaused ? 'Resume tracking' : 'Pause tracking'}
             >
-              <StopCircle className="w-5 h-5" />
-              Finish Set
+              {isPaused ? <Play size={18} /> : <Pause size={18} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetSet}
+              className="cam-ctrl-btn"
+              aria-label="Reset rep counter"
+            >
+              <RotateCcw size={18} />
+            </button>
+
+            <button type="button" onClick={handleFinish} className="cam-ctrl-finish">
+              <StopCircle size={18} />
+              <span>Finish Set</span>
             </button>
           </div>
         </>
@@ -316,10 +469,10 @@ export const CameraView: React.FC<CameraViewProps> = ({
           isOpen={isFinished}
           onClose={() => setIsFinished(false)}
           summary={sessionSummary}
-          exerciseName={exerciseName}
-          onSave={(finalReps, avgConfidence, formFlags) => {
-            onSaveSet(finalReps, avgConfidence, formFlags);
-            router.push('/missions');
+          exerciseName={displayTitle}
+          onSave={async (finalReps, avgConfidence, formFlags, wasAdjusted) => {
+            await onSaveSet(finalReps, avgConfidence, formFlags, wasAdjusted);
+            router.push(backHref);
           }}
         />
       )}

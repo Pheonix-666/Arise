@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Friendship } from '@/features/social/contracts';
+import { Friendship } from '../contracts';
 import { UserPlus, Check, X, Users, UserCheck } from 'lucide-react';
 
 interface FriendsPanelProps {
@@ -28,7 +28,7 @@ export const FriendsPanel: React.FC<FriendsPanelProps> = ({
     setStatusMsg(null);
     try {
       await onAddFriend(hunterInput.trim());
-      setStatusMsg(`Request sent to ${hunterInput.trim()}!`);
+      setStatusMsg(`Request sent to ${hunterInput.trim()}`);
       setHunterInput('');
     } catch {
       setStatusMsg('Failed to send request. Check hunter name.');
@@ -39,56 +39,36 @@ export const FriendsPanel: React.FC<FriendsPanelProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Add Hunter Input */}
-      <form onSubmit={handleAdd} className="flex gap-2">
+    <div className="ar-form">
+      <form onSubmit={handleAdd} style={{ display: 'flex', gap: 8 }}>
         <input
           type="text"
           value={hunterInput}
           onChange={(e) => setHunterInput(e.target.value)}
           placeholder="Hunter codename..."
-          className="flex-1 px-3 py-2.5 bg-black/60 border border-slate-700/80 rounded-xl text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-400"
+          className="ar-input"
           required
         />
-        <button
-          type="submit"
-          disabled={loading}
-          className="flex items-center gap-1.5 px-4 min-h-[44px] bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold rounded-xl border border-cyan-500/30 text-xs transition-colors"
-        >
-          <UserPlus className="w-3.5 h-3.5" />
-          Add
+        <button type="submit" disabled={loading} className="ar-issue-btn">
+          <UserPlus size={14} />
+          <span>Add</span>
         </button>
       </form>
 
-      {statusMsg && (
-        <div className="text-[11px] font-mono text-cyan-300 bg-cyan-950/60 p-2 rounded-lg border border-cyan-500/30 text-center">
-          {statusMsg}
-        </div>
-      )}
+      {statusMsg && <div className="ar-card-rules" style={{ color: '#00f2ff', textAlign: 'center' }}>{statusMsg}</div>}
 
-      {/* Pending Requests */}
       {pendingRequests.length > 0 && (
-        <div className="p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl space-y-2">
-          <div className="text-[10px] uppercase font-mono font-bold tracking-wider text-amber-300">
-            Pending Hunter Invocations ({pendingRequests.length})
-          </div>
+        <div className="ar-card">
+          <div className="ar-section-label">Pending Requests ({pendingRequests.length})</div>
           {pendingRequests.map((req) => (
-            <div key={req.id} className="flex items-center justify-between text-xs text-slate-200">
-              <span className="font-semibold">{req.friendProfile?.hunterName || 'Hunter'}</span>
-              <div className="flex gap-1.5">
-                <button
-                  onClick={() => onRespond(req.id, true)}
-                  className="p-1.5 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-900"
-                  title="Accept"
-                >
-                  <Check className="w-3.5 h-3.5" />
+            <div key={req.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span className="ar-hunter-name">{req.friendProfile?.hunterName || 'Hunter'}</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" onClick={() => onRespond(req.id, true)} className="ar-btn-ghost" title="Accept">
+                  <Check size={14} />
                 </button>
-                <button
-                  onClick={() => onRespond(req.id, false)}
-                  className="p-1.5 rounded-lg bg-rose-950 text-rose-300 border border-rose-500/40 hover:bg-rose-900"
-                  title="Decline"
-                >
-                  <X className="w-3.5 h-3.5" />
+                <button type="button" onClick={() => onRespond(req.id, false)} className="ar-btn-ghost" title="Decline">
+                  <X size={14} />
                 </button>
               </div>
             </div>
@@ -96,45 +76,33 @@ export const FriendsPanel: React.FC<FriendsPanelProps> = ({
         </div>
       )}
 
-      {/* Friends Roster */}
-      <div className="space-y-2">
-        <div className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 flex items-center gap-1.5">
-          <Users className="w-3.5 h-3.5" />
-          Hunter Guild Allies ({friends.length})
-        </div>
-
-        {friends.length === 0 ? (
-          <div className="text-center p-4 bg-void-darker/40 border border-slate-800 rounded-xl text-xs text-slate-400 font-mono">
-            No hunter allies connected yet. Invite friends by codename above.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-2">
-            {friends.map((f) => (
-              <div
-                key={f.id}
-                className="flex items-center justify-between p-3 bg-slate-900/60 border border-slate-800 rounded-xl"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-cyan-950/60 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                    <UserCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-100">
-                      {f.friendProfile?.hunterName || 'Ally'}
-                    </div>
-                    <div className="text-[10px] text-slate-400 font-mono">
-                      Level {f.friendProfile?.level || 1} • Rank {f.friendProfile?.rank || 'E'}
-                    </div>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                  Allied
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="ar-section-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <Users size={14} />
+        <span>Hunter Guild Allies ({friends.length})</span>
       </div>
+
+      {friends.length === 0 ? (
+        <div className="ar-card" style={{ textAlign: 'center' }}>
+          <div className="ar-subtext">No allies connected yet. Invite friends by codename above.</div>
+        </div>
+      ) : (
+        friends.map((f) => (
+          <div key={f.id} className="ar-card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div className="ar-shield-box">
+                <UserCheck size={15} />
+              </div>
+              <div>
+                <div className="ar-hunter-name">{f.friendProfile?.hunterName || 'Ally'}</div>
+                <div className="ar-subtext">
+                  Level {f.friendProfile?.level || 1} · Rank {f.friendProfile?.rank || 'E'}
+                </div>
+              </div>
+            </div>
+            <span className="ar-cat-pill">Allied</span>
+          </div>
+        ))
+      )}
     </div>
   );
 };

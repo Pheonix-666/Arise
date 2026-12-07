@@ -20,7 +20,7 @@ export const DisciplineSelector: React.FC<DisciplineSelectorProps> = ({
   const ids: DisciplineId[] = ['boxing', 'karate', 'jujutsu', 'taekwondo'];
 
   return (
-    <div className="grid grid-cols-2 gap-2 mb-4">
+    <div className="ma-disc-grid">
       {ids.map((id) => {
         const disc = DISCIPLINES[id];
         const isSelected = selected === id;
@@ -30,34 +30,24 @@ export const DisciplineSelector: React.FC<DisciplineSelectorProps> = ({
 
         return (
           <button
+            type="button"
             key={id}
             onClick={() => onSelect(id)}
-            className={`p-3 text-left rounded-xl border transition-all ${
-              isSelected
-                ? 'bg-slate-900 border-cyan-400/80 shadow-md shadow-cyan-950/30 ring-1 ring-cyan-500/50'
-                : 'bg-void-darker/60 border-slate-800 hover:border-slate-700'
-            }`}
+            className={`ma-disc-card ${isSelected ? 'is-selected' : ''}`}
           >
-            <div className="flex items-center justify-between mb-1">
-              <span className="font-bold text-sm tracking-wide text-slate-100">
-                {disc.name}
-              </span>
-              <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">
-                L{level}
-              </span>
+            <div className="ma-disc-top">
+              <span className="ma-disc-name">{disc.name}</span>
+              <span className="ma-disc-lvl">L{level}</span>
             </div>
-            <div className="text-[11px] text-slate-400 mb-2 truncate">
-              {disc.tagline}
-            </div>
+            <div className="ma-disc-tag">{disc.tagline}</div>
 
-            {/* Level progress bar */}
-            <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+            <div className="ma-progress-track">
               <div
-                className="h-full bg-cyan-400 transition-all duration-300"
+                className="ma-progress-fill"
                 style={{ width: `${Math.round(progressInLevel * 100)}%` }}
               />
             </div>
-            <div className="text-[9px] text-slate-400 mt-1 font-mono">
+            <div className="ma-disc-next">
               {sessions % 3}/3 sessions to L{Math.min(5, level + 1)}
             </div>
           </button>

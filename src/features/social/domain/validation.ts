@@ -1,4 +1,4 @@
-import { Challenge, ChallengeEntry } from './types';
+import { Challenge, ChallengeEntry, FeedPost, Guild } from './types';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -68,4 +68,40 @@ export function rankChallengeEntries(entries: ChallengeEntry[]): ChallengeEntry[
     if (b.reps !== a.reps) return b.reps - a.reps;
     return a.durationSeconds - b.durationSeconds;
   });
+}
+
+export function calculateChallengeProgress(
+  currentCount: number,
+  targetCount?: number
+): { current: number; target: number; percent: number; isCompleted: boolean } {
+  const safeTarget = Math.max(1, targetCount ?? 1);
+  const safeCurrent = Math.max(0, currentCount);
+  const percent = Math.min(100, Math.round((safeCurrent / safeTarget) * 100));
+  return {
+    current: safeCurrent,
+    target: safeTarget,
+    percent,
+    isCompleted: safeCurrent >= safeTarget,
+  };
+}
+
+export type FeedFilter = 'all' | 'following' | 'verified';
+
+export function filterFeedPosts(
+  posts: FeedPost[],
+  filter: FeedFilter,
+  followingIds: string[]
+): FeedPost[] {
+  if (filter === 'verified') {
+    return posts.filter((p) => p.verification === 'camera');
+  }
+  if (filter === 'following') {
+    const set = new Set(followingIds);
+    return posts.filter((p) => set.has(p.authorId));
+  }
+  return posts;
+}
+
+export function rankGuilds(guilds: Guild[]): Guild[] {
+  return [...guilds].sort((a, b) => b.totalXp - a.totalXp);
 }

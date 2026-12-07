@@ -3,7 +3,20 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Activity, ListTodo, Dumbbell, Flame, Trophy } from 'lucide-react';
+import { Home, Activity, ListTodo, Dumbbell, Trophy } from 'lucide-react';
+
+const NAV_ITEMS = [
+  { href: '/', label: 'Home', icon: Home, match: (p: string) => p === '/' },
+  {
+    href: '/missions',
+    label: 'Gates',
+    icon: Dumbbell,
+    match: (p: string) => p.startsWith('/missions') || p.startsWith('/martial'),
+  },
+  { href: '/daily', label: 'Quests', icon: ListTodo, match: (p: string) => p.startsWith('/daily') },
+  { href: '/arena', label: 'Arena', icon: Trophy, match: (p: string) => p.startsWith('/arena') },
+  { href: '/profile', label: 'Status', icon: Activity, match: (p: string) => p.startsWith('/profile') },
+];
 
 export default function BottomNav() {
   const pathname = usePathname();
@@ -13,74 +26,24 @@ export default function BottomNav() {
     return null;
   }
 
-  const isHomeActive = pathname === '/';
-  const isMissionsActive = pathname.startsWith('/missions');
-  const isMartialActive = pathname.startsWith('/martial');
-  const isArenaActive = pathname.startsWith('/arena');
-  const isDailyActive = pathname.startsWith('/daily');
-  const isProfileActive = pathname.startsWith('/profile');
-
   return (
     <nav className="mobile-bottom-nav" aria-label="Main Navigation">
-      {/* 1. HOME */}
-      <Link
-        href="/"
-        className={`mobile-nav-item ${isHomeActive ? 'active-nav' : ''}`}
-        aria-current={isHomeActive ? 'page' : undefined}
-      >
-        <Home size={17} />
-        <span>HOME</span>
-      </Link>
-
-      {/* 2. GATES */}
-      <Link
-        href="/missions"
-        className={`mobile-nav-item ${isMissionsActive ? 'active-nav' : ''}`}
-        aria-current={isMissionsActive ? 'page' : undefined}
-      >
-        <Dumbbell size={17} />
-        <span>GATES</span>
-      </Link>
-
-      {/* 3. MARTIAL */}
-      <Link
-        href="/martial"
-        className={`mobile-nav-item ${isMartialActive ? 'active-nav' : ''}`}
-        aria-current={isMartialActive ? 'page' : undefined}
-      >
-        <Flame size={17} />
-        <span>MARTIAL</span>
-      </Link>
-
-      {/* 4. ARENA */}
-      <Link
-        href="/arena"
-        className={`mobile-nav-item ${isArenaActive ? 'active-nav' : ''}`}
-        aria-current={isArenaActive ? 'page' : undefined}
-      >
-        <Trophy size={17} />
-        <span>ARENA</span>
-      </Link>
-
-      {/* 5. QUESTS */}
-      <Link
-        href="/daily"
-        className={`mobile-nav-item ${isDailyActive ? 'active-nav' : ''}`}
-        aria-current={isDailyActive ? 'page' : undefined}
-      >
-        <ListTodo size={17} />
-        <span>QUESTS</span>
-      </Link>
-
-      {/* 6. STATUS */}
-      <Link
-        href="/profile"
-        className={`mobile-nav-item ${isProfileActive ? 'active-nav' : ''}`}
-        aria-current={isProfileActive ? 'page' : undefined}
-      >
-        <Activity size={17} />
-        <span>STATUS</span>
-      </Link>
+      {NAV_ITEMS.map((item) => {
+        const isActive = item.match(pathname);
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`mobile-nav-item ${isActive ? 'active-nav' : ''}`}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            {isActive && <span className="mobile-nav-indicator" aria-hidden="true" />}
+            <Icon size={20} strokeWidth={isActive ? 2 : 1.6} />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

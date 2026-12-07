@@ -28,6 +28,8 @@ export {
 
 // Domain Builders
 export { buildCardData } from './domain/buildCardData';
+export { buildRecapSummary } from './domain/recap';
+export type { RecapPeriod, RecapSummary, RecapMartialSession } from './domain/recap';
 
 // Data Contracts
 export type { ShowcaseRepository } from './data/types';

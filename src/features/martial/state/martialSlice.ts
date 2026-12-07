@@ -8,7 +8,9 @@ export interface MartialSliceState {
   martialLevels: Record<DisciplineId, number>;
   martialSessions: MartialSessionRecord[];
   selectedDiscipline: DisciplineId;
+  weeklySchedule: string[];
   setSelectedDiscipline: (d: DisciplineId) => void;
+  setWeeklySchedule: (days: string[]) => void;
   recordMartialSession: (
     session: Omit<MartialSessionRecord, 'id' | 'completedAt'>,
     primaryStat?: Stat
@@ -30,9 +32,14 @@ export const createMartialSlice: StateCreator<
     martialLevels: { boxing: 1, karate: 1, jujutsu: 1, taekwondo: 1 },
     martialSessions: [],
     selectedDiscipline: 'boxing',
+    weeklySchedule: ['Mon', 'Wed', 'Fri'],
     setSelectedDiscipline: (d) =>
       set((state: { martial: MartialSliceState }) => ({
         martial: { ...state.martial, selectedDiscipline: d },
+      })),
+    setWeeklySchedule: (days) =>
+      set((state: { martial: MartialSliceState }) => ({
+        martial: { ...state.martial, weeklySchedule: days },
       })),
     recordMartialSession: (sessionData, primaryStat) => {
       const rootState = get();

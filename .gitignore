@@ -25,6 +25,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
 # OS
 .DS_Store
 Thumbs.db

@@ -1,0 +1,686 @@
+/* ── Camera Feature Pure CSS (Mobile-First Full-Screen HUD) ────────────────── */
+
+.cam-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  width: 100%;
+  height: 100dvh;
+  background: #030508;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cam-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cam-video.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.cam-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Top Bar */
+.cam-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 16px;
+  background: linear-gradient(to bottom, rgba(3, 5, 8, 0.88) 0%, rgba(3, 5, 8, 0) 100%);
+}
+
+.cam-icon-btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(10, 14, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f1f5f9;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cam-icon-btn:hover {
+  background: rgba(17, 23, 34, 0.92);
+  border-color: rgba(0, 242, 255, 0.35);
+}
+
+.cam-top-title-box {
+  text-align: center;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.cam-top-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #00f2ff;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cam-top-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.cam-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Setup Calibration Overlay */
+.cam-setup-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(68px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: rgba(3, 5, 8, 0.76);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+
+.cam-setup-header {
+  text-align: center;
+  max-width: 380px;
+  margin: 0 auto;
+}
+
+.cam-privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: rgba(0, 242, 255, 0.1);
+  border: 1px solid rgba(0, 242, 255, 0.25);
+  color: #00f2ff;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.cam-setup-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.cam-exercise-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #0a0e14;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  max-width: 380px;
+  width: 100%;
+  margin: 12px auto 0;
+}
+
+.cam-exercise-tab {
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cam-exercise-tab.is-active {
+  background: #111722;
+  border-color: rgba(0, 242, 255, 0.35);
+  color: #00f2ff;
+  font-weight: 600;
+}
+
+.cam-setup-card {
+  width: 100%;
+  max-width: 380px;
+  margin: 12px auto;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(10, 14, 20, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cam-checklist-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.cam-checklist {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cam-checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e2e8f0;
+}
+
+.cam-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 242, 255, 0.12);
+  border: 1px solid rgba(0, 242, 255, 0.3);
+  color: #00f2ff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cam-status-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cam-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.cam-status-banner.is-ready {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}
+
+.cam-status-banner.is-waiting {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fcd34d;
+}
+
+.cam-setup-footer {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cam-btn-start {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 14px;
+  border: none;
+  background: #00f2ff;
+  color: #030508;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.cam-btn-start:hover:not(:disabled) {
+  background: #33f5ff;
+}
+
+.cam-btn-start:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cam-btn-text {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cam-btn-text:hover {
+  color: #f1f5f9;
+}
+
+/* Countdown Overlay */
+.cam-countdown-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(3, 5, 8, 0.65);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.cam-countdown-num {
+  font-family: var(--font-mono);
+  font-size: 96px;
+  font-weight: 800;
+  color: #00f2ff;
+  line-height: 1;
+}
+
+.cam-countdown-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+/* Active Tracking HUD */
+.cam-hud-top {
+  position: absolute;
+  top: calc(74px + env(safe-area-inset-top, 0px));
+  left: 16px;
+  right: 16px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.cam-rep-count {
+  font-family: var(--font-mono);
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1;
+  color: #00f2ff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+
+.cam-hud-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.cam-hud-pill {
+  padding: 5px 10px;
+  border-radius: 9999px;
+  background: rgba(10, 14, 20, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+
+.cam-hud-pill.is-accent {
+  border-color: rgba(0, 242, 255, 0.45);
+  color: #00f2ff;
+}
+
+.cam-hud-pill.is-paused {
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #fcd34d;
+}
+
+.cam-feedback-wrap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cam-feedback-chip {
+  padding: 8px 14px;
+  border-radius: 9999px;
+  background: rgba(10, 14, 20, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  max-width: 360px;
+}
+
+.cam-bottom-controls {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.cam-ctrl-btn {
+  min-width: 48px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 14, 20, 0.88);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.cam-ctrl-finish {
+  flex: 1;
+  min-height: 52px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: none;
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.cam-ctrl-finish:hover {
+  background: #f43f5e;
+}
+
+/* Permission Error Card */
+.cam-perm-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  text-align: center;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.cam-perm-icon {
+  padding: 16px;
+  border-radius: 18px;
+  background: #0a0e14;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 16px;
+  display: inline-flex;
+}
+
+.cam-perm-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 8px;
+}
+
+.cam-perm-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #94a3b8;
+  margin-bottom: 24px;
+}
+
+.cam-perm-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cam-perm-retry {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(0, 242, 255, 0.14);
+  border: 1px solid rgba(0, 242, 255, 0.35);
+  color: #00f2ff;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.cam-perm-manual {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #111722;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+/* Summary Modal */
+.cam-summary-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #e2e8f0;
+}
+
+.cam-summary-head {
+  text-align: center;
+}
+
+.cam-summary-ex {
+  font-size: 12px;
+  font-weight: 700;
+  color: #00f2ff;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cam-summary-note {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.cam-rep-adjuster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #0a0e14;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.cam-adj-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #111722;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cam-adj-center {
+  min-width: 84px;
+  text-align: center;
+}
+
+.cam-adj-value {
+  font-family: var(--font-mono);
+  font-size: 36px;
+  font-weight: 800;
+  color: #00f2ff;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cam-adj-label {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 6px;
+}
+
+.cam-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.cam-summary-stat {
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: #0a0e14;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cam-summary-stat-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.cam-summary-stat-lbl {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.cam-warn-box {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fde68a;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.cam-warn-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #fcd34d;
+  margin-bottom: 6px;
+}
+
+.cam-warn-list {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cam-summary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.cam-save-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: none;
+  background: #00f2ff;
+  color: #030508;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}

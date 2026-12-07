@@ -1,4 +1,4 @@
-import { Quest } from '../types';
+import { Quest, QuestCategory } from '../types';
 
 export const MAX_DAILY_XP_SLOTS = 5;
 
@@ -93,5 +93,62 @@ export function calculateQuestXp(
   const baseXp = Math.round(quest.xpReward * (1 + streakBonusPercent / 100));
 
   return { baseXp, streakBonusPercent, grantsXp: true };
+}
+
+export interface ProductivityStats {
+  total: number;
+  completed: number;
+  completionRate: number;
+  bestStreak: number;
+  integratedCount: number;
+  byCategory: Record<QuestCategory, { total: number; completed: number }>;
+}
+
+/**
+ * Computes productivity metrics across all tracked quests and habits.
+ */
+export function computeProductivityStats(quests: Quest[]): ProductivityStats {
+  const byCategory: Record<QuestCategory, { total: number; completed: number }> = {
+    Body: { total: 0, completed: 0 },
+    Mind: { total: 0, completed: 0 },
+    Work: { total: 0, completed: 0 },
+    Custom: { total: 0, completed: 0 },
+  };
+
+  let completed = 0;
+  let bestStreak = 0;
+  let integratedCount = 0;
+
+  for (const q of quests) {
+    const cat = q.category || 'Custom';
+    byCategory[cat].total += 1;
+    if (q.completed) {
+      completed += 1;
+      byCategory[cat].completed += 1;
+    }
+    if ((q.streak || 0) > bestStreak) {
+      bestStreak = q.streak || 0;
+    }
+    if (q.linkedAction) {
+      integratedCount += 1;
+    }
+  }
+
+  const total = quests.length;
+  const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+  return { total, completed, completionRate, bestStreak, integratedCount, byCategory };
+}
+
+/**
+ * Returns quests scheduled for a given YYYY-MM-DD date, plus active daily habits.
+ */
+export function getQuestsForDate(quests: Quest[], dateStr: string): Quest[] {
+  return quests.filter(
+    (q) =>
+      q.scheduledDate === dateStr ||
+      q.lastCompletedDate === dateStr ||
+      (q.type === 'daily' && !q.scheduledDate)
+  );
 }
 

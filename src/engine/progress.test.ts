@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { awardProgress, VERIFICATION_MULTIPLIERS } from './progress';
+import { awardProgress } from './progress';
 import { calculateStreaks } from '../store/useStore';
 
 describe('progress engine', () => {

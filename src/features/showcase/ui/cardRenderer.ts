@@ -162,28 +162,44 @@ export async function renderCardToCanvas(
     ctx.fillText(cardData.subline, origWidth / 2, origHeight * 0.69);
   }
 
-  // 8. Level Badge (if opted-in via privacy)
+  // 8. Proof of Progress & Streak Pill (athletic trust signal)
+  if (cardData.verification || cardData.streakDays) {
+    const badges: string[] = [];
+    if (cardData.verification === 'camera') {
+      badges.push('OPTICAL VERIFIED · 1.0x XP');
+    } else if (cardData.verification === 'manual') {
+      badges.push('SELF-LOGGED · 0.6x XP');
+    }
+    if (cardData.streakDays && cardData.streakDays > 0) {
+      badges.push(`${cardData.streakDays}D STREAK`);
+    }
+    ctx.font = '700 20px "SF Mono", monospace, sans-serif';
+    ctx.fillStyle = cardData.verification === 'camera' ? '#34d399' : '#94a3b8';
+    ctx.fillText(badges.join('   •   '), origWidth / 2, origHeight * 0.74);
+  }
+
+  // 9. Level Badge (if opted-in via privacy)
   if (cardData.level !== undefined) {
-    ctx.font = '700 26px "SF Mono", monospace, sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.fillText(`CURRENT LEVEL: ${cardData.level}`, origWidth / 2, origHeight * 0.76);
+    ctx.font = '700 24px "SF Mono", monospace, sans-serif';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.fillText(`LEVEL ${cardData.level}`, origWidth / 2, origHeight * 0.79);
   }
 
-  // 9. Date (if opted-in via privacy)
+  // 10. Date (if opted-in via privacy)
   if (cardData.date) {
-    ctx.font = '500 22px "SF Mono", monospace, sans-serif';
+    ctx.font = '500 20px "SF Mono", monospace, sans-serif';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-    ctx.fillText(`CLEARED: ${cardData.date}`, origWidth / 2, origHeight * 0.82);
+    ctx.fillText(`LOGGED: ${cardData.date}`, origWidth / 2, origHeight * 0.84);
   }
 
-  // 10. Footer "ARISE" Wordmark
+  // 11. Footer "ARISE" Wordmark
   ctx.font = '900 38px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.fillText('A R I S E', origWidth / 2, origHeight - margin - 30);
 
   ctx.font = '700 16px "SF Mono", monospace, sans-serif';
   ctx.fillStyle = cardData.themeTokens.primary;
-  ctx.fillText('SOLO LEVELING REAL-LIFE RPG', origWidth / 2, origHeight - margin);
+  ctx.fillText('TRAIN · PROGRESS · EARN · SHOWCASE', origWidth / 2, origHeight - margin);
 
   return canvas;
 }

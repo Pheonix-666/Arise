@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   icons: {
     icon: '/icon.png',
   },
+  manifest: '/manifest.json',
 };
 
 export const viewport: Viewport = {

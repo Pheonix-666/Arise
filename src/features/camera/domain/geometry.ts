@@ -1,4 +1,4 @@
-import { Landmark, POSE_LANDMARKS } from './types';
+import { Landmark, POSE_LANDMARKS, SupportedExercise } from './types';
 
 export function calculateAngle(a: Landmark, b: Landmark, c: Landmark): number {
   const v1 = { x: a.x - b.x, y: a.y - b.y };
@@ -69,4 +69,64 @@ export function selectBestSide(landmarks: Landmark[]): 'left' | 'right' {
   };
 
   return avgVis(leftIndices) >= avgVis(rightIndices) ? 'left' : 'right';
+}
+
+export function isExerciseBodyReady(
+  landmarks: Landmark[] | null,
+  exercise: SupportedExercise,
+  threshold: number = 0.55
+): boolean {
+  if (!landmarks || landmarks.length === 0) return false;
+
+  if (exercise === 'push_up') {
+    const noseOk = areLandmarksVisible(landmarks, [POSE_LANDMARKS.NOSE], threshold);
+    const leftOk = areLandmarksVisible(
+      landmarks,
+      [
+        POSE_LANDMARKS.LEFT_SHOULDER,
+        POSE_LANDMARKS.LEFT_ELBOW,
+        POSE_LANDMARKS.LEFT_WRIST,
+        POSE_LANDMARKS.LEFT_HIP,
+      ],
+      threshold
+    );
+    const rightOk = areLandmarksVisible(
+      landmarks,
+      [
+        POSE_LANDMARKS.RIGHT_SHOULDER,
+        POSE_LANDMARKS.RIGHT_ELBOW,
+        POSE_LANDMARKS.RIGHT_WRIST,
+        POSE_LANDMARKS.RIGHT_HIP,
+      ],
+      threshold
+    );
+    return noseOk && (leftOk || rightOk);
+  }
+
+  if (exercise === 'squat') {
+    const leftOk = areLandmarksVisible(
+      landmarks,
+      [POSE_LANDMARKS.LEFT_HIP, POSE_LANDMARKS.LEFT_KNEE, POSE_LANDMARKS.LEFT_ANKLE],
+      threshold
+    );
+    const rightOk = areLandmarksVisible(
+      landmarks,
+      [POSE_LANDMARKS.RIGHT_HIP, POSE_LANDMARKS.RIGHT_KNEE, POSE_LANDMARKS.RIGHT_ANKLE],
+      threshold
+    );
+    return leftOk || rightOk;
+  }
+
+  // sit_up
+  const leftOk = areLandmarksVisible(
+    landmarks,
+    [POSE_LANDMARKS.LEFT_SHOULDER, POSE_LANDMARKS.LEFT_HIP, POSE_LANDMARKS.LEFT_KNEE],
+    threshold
+  );
+  const rightOk = areLandmarksVisible(
+    landmarks,
+    [POSE_LANDMARKS.RIGHT_SHOULDER, POSE_LANDMARKS.RIGHT_HIP, POSE_LANDMARKS.RIGHT_KNEE],
+    threshold
+  );
+  return leftOk || rightOk;
 }

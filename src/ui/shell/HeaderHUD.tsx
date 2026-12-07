@@ -5,14 +5,14 @@ import { usePathname } from 'next/navigation';
 import { useStore } from '@/store/useStore';
 import { RANK_THRESHOLDS } from '@/types';
 import { xpForLevel } from '@/utils/xpEngine';
-import { Volume2, VolumeX, RotateCcw, Sparkles } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 
 export default function HeaderHUD() {
   const pathname = usePathname();
-  const { user, soundEnabled, toggleSound, resetToDefaults } = useStore();
+  const { user, soundEnabled, toggleSound } = useStore();
 
-  // Hide on full-screen raid view
-  if (pathname === '/missions/raid') {
+  // Hide on full-screen active workout and camera tracking
+  if (pathname === '/missions/raid' || pathname.startsWith('/missions/camera')) {
     return null;
   }
 
@@ -22,81 +22,64 @@ export default function HeaderHUD() {
   const maxLevelXp = xpForLevel(user.level);
   const xpPercent = Math.min(100, Math.floor((user.xp / maxLevelXp) * 100));
 
-  const handleReset = () => {
-    if (confirm('[ SYSTEM WARNING ] Reset all player progression and records?')) {
-      resetToDefaults();
-    }
-  };
-
   return (
     <header className="mobile-hud">
-      {/* Top Status Indicators */}
-      <div className="mobile-hud-status-row">
-        <div className="hud-pulse-status">
-          <span className="hud-pulse-dot" />
-          <span>SYSTEM.ONLINE</span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            onClick={toggleSound}
-            className="hud-icon-btn"
-            title={soundEnabled ? 'Mute Audio' : 'Unmute Audio'}
-          >
-            {soundEnabled ? <Volume2 size={12} style={{ color: 'var(--cyan-primary)' }} /> : <VolumeX size={12} />}
-            <span>{soundEnabled ? 'SFX' : 'MUTED'}</span>
-          </button>
-
-          <button
-            onClick={handleReset}
-            className="hud-icon-btn hud-icon-btn-danger"
-            title="Reset"
-          >
-            <RotateCcw size={12} />
-          </button>
-        </div>
-      </div>
-
-      {/* Hunter Identity & Rank Crest */}
-      <div className="mobile-hud-profile">
-        <div className="mobile-hunter-left">
+      <div className="hud-top-row">
+        <div className="hud-identity">
           <div className={`mobile-rank-crest rank-${user.rank}`}>
             <span className="mobile-rank-letter">{user.rank}</span>
-            <span className="mobile-rank-label">RANK</span>
           </div>
 
-          <div>
-            <div className="mobile-hunter-name">
-              <span>{user.displayName}</span>
-              <span className="mobile-level-tag">Lv. {user.level}</span>
+          <div className="hud-identity-meta">
+            <div className="hud-name-row">
+              <span className="hud-display-name">
+                {user.displayName}
+              </span>
+              <span className="mobile-level-tag tabular-nums">
+                Lv. {user.level}
+              </span>
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', marginTop: '2px' }}>
-              <span style={{ color: currentRankInfo.color, fontWeight: 800 }}>
-                [{currentRankInfo.label.toUpperCase()}]
+            <div className="hud-rank-subtitle">
+              <span style={{ color: currentRankInfo.color, fontWeight: 500 }}>
+                {currentRankInfo.label}
               </span>
               {nextRankInfo && (
-                <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>
-                  Next: Lv.{nextRankInfo.minLevel}
+                <span className="tabular-nums" style={{ color: '#64748b', marginLeft: 6 }}>
+                  · Next Lv.{nextRankInfo.minLevel}
                 </span>
               )}
             </div>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={toggleSound}
+          className="hud-sfx-btn"
+          title={soundEnabled ? 'Mute Audio' : 'Unmute Audio'}
+          aria-label={soundEnabled ? 'Mute sound effects' : 'Unmute sound effects'}
+        >
+          {soundEnabled ? (
+            <Volume2 size={16} strokeWidth={1.6} style={{ color: 'var(--cyan-primary)' }} />
+          ) : (
+            <VolumeX size={16} strokeWidth={1.6} />
+          )}
+          <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)' }}>
+            {soundEnabled ? 'SFX' : 'Mute'}
+          </span>
+        </button>
       </div>
 
       {/* EXP Progress Gauge */}
       <div className="mobile-exp-box">
-        <div className="mobile-exp-labels">
-          <span style={{ color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <Sparkles size={11} style={{ color: 'var(--cyan-primary)' }} />
-            EXP
-          </span>
-          <span style={{ color: 'var(--cyan-primary)', fontWeight: 800 }}>
+        <div className="mobile-exp-labels tabular-nums">
+          <span style={{ color: 'var(--text-dim)' }}>Experience</span>
+          <span style={{ color: '#e2e8f0', fontWeight: 500 }}>
             {user.xp} / {maxLevelXp} ({xpPercent}%)
           </span>
         </div>
         <div className="mobile-exp-track">
-          <div className="mobile-exp-fill progress-stripes" style={{ width: `${xpPercent}%` }} />
+          <div className="mobile-exp-fill" style={{ width: `${xpPercent}%` }} />
         </div>
       </div>
     </header>

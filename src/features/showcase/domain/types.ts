@@ -1,4 +1,4 @@
-import { HunterRank, UserProfile } from '@/types';
+import { HunterRank } from '@/types';
 
 export type ShowcaseEventType = 'levelUp' | 'rankUp' | 'pr' | 'weekClear';
 
@@ -74,6 +74,9 @@ export interface ShowcaseEvent {
   hunterName?: string;
   rank?: HunterRank;
   level?: number;
+  verification?: 'camera' | 'manual';
+  streakDays?: number;
+  xpEarned?: number;
 }
 
 export interface ThemeTokens {
@@ -103,4 +106,7 @@ export interface CardData {
   date?: string;
   rank?: HunterRank;
   level?: number;
+  verification?: 'camera' | 'manual';
+  streakDays?: number;
+  xpEarned?: number;
 }

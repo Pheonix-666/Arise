@@ -1,17 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useStore } from '@/store/useStore';
-import { RANK_THRESHOLDS, ShadowSoldier } from '@/types';
 import {
-  Crown,
   Skull,
   Zap,
 } from 'lucide-react';
 
 export default function ShadowArmy() {
   const { fitnessProfile } = useStore();
-  const [extractedToast, setExtractedToast] = useState<ShadowSoldier | null>(null);
 
   const roster = fitnessProfile.shadowRoster || [];
   const eliteCount = roster.filter((s) => s.tier === 'S' || s.tier === 'A').length;
@@ -49,31 +46,6 @@ export default function ShadowArmy() {
           </div>
         </div>
       </div>
-
-      {/* Extraction Toast Notification */}
-      {extractedToast && (
-        <div className="cyber-panel arise-card" style={{ padding: '14px 16px', borderRadius: '6px', border: '2px solid var(--purple-secondary)', background: 'rgba(139,92,246,0.18)', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', fontFamily: 'var(--font-mono)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ fontSize: '1.6rem' }}>⚡</span>
-            <div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--purple-secondary)', fontWeight: 800, display: 'block' }}>
-                A NEW SHADOW SOLDIER HAS SUBMITTED!
-              </span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#fff' }}>
-                {extractedToast.name} // {extractedToast.tier}-RANK // {extractedToast.power} CP
-              </span>
-            </div>
-          </div>
-
-          <button
-            onClick={() => setExtractedToast(null)}
-            className="btn-cyber-outline"
-            style={{ padding: '6px 14px', fontSize: '0.75rem', width: 'auto' }}
-          >
-            ACKNOWLEDGE
-          </button>
-        </div>
-      )}
 
       {/* Army Overview Metrics */}
       <div className="army-overview-grid">

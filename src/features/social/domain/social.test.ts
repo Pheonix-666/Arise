@@ -3,8 +3,11 @@ import {
   validateChallengeTiming,
   validateChallengeEntryPlausibility,
   rankChallengeEntries,
+  calculateChallengeProgress,
+  filterFeedPosts,
+  rankGuilds,
 } from './validation';
-import { ChallengeEntry } from './types';
+import { ChallengeEntry, FeedPost, Guild } from './types';
 
 describe('Social / Arena Domain Validation', () => {
   it('validates active challenge window correctly', () => {
@@ -56,5 +59,66 @@ describe('Social / Arena Domain Validation', () => {
 
     const ranked = rankChallengeEntries(entries);
     expect(ranked.map((r) => r.id)).toEqual(['3', '2', '1']);
+  });
+
+  it('computes shared challenge progress percentage and completion', () => {
+    expect(calculateChallengeProgress(45, 100)).toEqual({
+      current: 45,
+      target: 100,
+      percent: 45,
+      isCompleted: false,
+    });
+    expect(calculateChallengeProgress(7, 7)).toEqual({
+      current: 7,
+      target: 7,
+      percent: 100,
+      isCompleted: true,
+    });
+  });
+
+  it('filters feed posts by proof verification and followed hunters, and ranks guilds by XP', () => {
+    const posts: FeedPost[] = [
+      {
+        id: '1',
+        authorId: 'u1',
+        authorName: 'A',
+        authorRank: 'C',
+        authorLevel: 20,
+        type: 'pr',
+        title: 'Push-ups',
+        summary: '',
+        metricLabel: '40 reps',
+        xpEarned: 100,
+        verification: 'camera',
+        respectCount: 5,
+        comments: [],
+        createdAt: '',
+      },
+      {
+        id: '2',
+        authorId: 'u2',
+        authorName: 'B',
+        authorRank: 'E',
+        authorLevel: 3,
+        type: 'quest',
+        title: 'Task',
+        summary: '',
+        metricLabel: '1 cleared',
+        xpEarned: 50,
+        verification: 'manual',
+        respectCount: 1,
+        comments: [],
+        createdAt: '',
+      },
+    ];
+
+    expect(filterFeedPosts(posts, 'verified', []).map((p) => p.id)).toEqual(['1']);
+    expect(filterFeedPosts(posts, 'following', ['u2']).map((p) => p.id)).toEqual(['2']);
+
+    const guilds: Guild[] = [
+      { id: 'g1', name: 'Low', motto: '', focus: 'hybrid', memberCount: 5, totalXp: 500, weeklyTargetSessions: 10, weeklyProgress: 2, collectiveReward: '', createdBy: 'u1' },
+      { id: 'g2', name: 'High', motto: '', focus: 'martial', memberCount: 12, totalXp: 2500, weeklyTargetSessions: 10, weeklyProgress: 9, collectiveReward: '', createdBy: 'u2' },
+    ];
+    expect(rankGuilds(guilds).map((g) => g.id)).toEqual(['g2', 'g1']);
   });
 });

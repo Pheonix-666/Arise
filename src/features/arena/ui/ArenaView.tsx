@@ -3,12 +3,16 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/store/useStore';
-import { Challenge } from '@/features/social/contracts';
+import { Challenge, FeedPost, calculateChallengeProgress } from '../contracts';
+import { RecapModal, ShowcaseSheet } from '@/features/showcase';
+import { ShowcaseEvent } from '@/features/showcase/contracts';
 import { HunterProfileModal } from './HunterProfileModal';
-import { FriendsPanel } from './FriendsPanel';
+import { HunterFeedPanel } from './HunterFeedPanel';
+import { GuildsPanel } from './GuildsPanel';
 import { CreateChallengeModal } from './CreateChallengeModal';
 import { ChallengeLeaderboardModal } from './ChallengeLeaderboardModal';
-import { Swords, Trophy, Users, Shield, Plus, Wifi, WifiOff } from 'lucide-react';
+import { Activity, BarChart2, Swords, Trophy, Users, Shield, Plus, Wifi, WifiOff, Bell, Gift, CheckCircle2 } from 'lucide-react';
+import './arena.css';
 
 export const ArenaView: React.FC = () => {
   const router = useRouter();
@@ -18,6 +22,10 @@ export const ArenaView: React.FC = () => {
   const pendingRequests = useStore((s) => s.social.pendingRequests);
   const challenges = useStore((s) => s.social.challenges);
   const leaderboards = useStore((s) => s.social.leaderboards);
+  const feedPosts = useStore((s) => s.social.feedPosts);
+  const guilds = useStore((s) => s.social.guilds);
+  const followingIds = useStore((s) => s.social.followingIds);
+  const streakDays = useStore((s) => s.fitnessProfile.currentStreak);
   const isOnline = useStore((s) => s.social.isOnline);
 
   const loadSocialData = useStore((s) => s.social.loadSocialData);
@@ -25,22 +33,46 @@ export const ArenaView: React.FC = () => {
   const sendFriendRequest = useStore((s) => s.social.sendFriendRequest);
   const respondToFriendRequest = useStore((s) => s.social.respondToFriendRequest);
   const createChallenge = useStore((s) => s.social.createChallenge);
+  const logChallengeProgress = useStore((s) => s.social.logChallengeProgress);
   const loadLeaderboard = useStore((s) => s.social.loadLeaderboard);
+  const publishFeedPost = useStore((s) => s.social.publishFeedPost);
+  const toggleRespect = useStore((s) => s.social.toggleRespect);
+  const addFeedComment = useStore((s) => s.social.addFeedComment);
+  const toggleFollowHunter = useStore((s) => s.social.toggleFollowHunter);
+  const createGuild = useStore((s) => s.social.createGuild);
+  const joinLeaveGuild = useStore((s) => s.social.joinLeaveGuild);
+  const contributeGuildProgress = useStore((s) => s.social.contributeGuildProgress);
 
-  const [activeTab, setActiveTab] = useState<'challenges' | 'friends'>('challenges');
+  const [activeTab, setActiveTab] = useState<'feed' | 'challenges' | 'guilds'>('feed');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [recapModalOpen, setRecapModalOpen] = useState(false);
+  const [shareEvent, setShareEvent] = useState<ShowcaseEvent | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [viewingLbChallenge, setViewingLbChallenge] = useState<Challenge | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     loadSocialData();
   }, [loadSocialData]);
 
+  const userId = hunterProfile?.id || user.uid || 'guest_user';
   const currentHunterName = hunterProfile?.hunterName || user.displayName || 'Hunter';
 
+  const isCameraSupported = (ch: Challenge) =>
+    ['push_up', 'squat', 'sit_up'].includes(ch.exercise) && (ch.mode === 'timed' || ch.mode === 'max');
+
   const handleStartChallenge = (ch: Challenge) => {
-    // Ranked mode: optical camera only, direct navigation
-    router.push(`/missions/camera?exerciseId=${ch.exercise}&challengeId=${ch.id}&ranked=true`);
+    if (isCameraSupported(ch)) {
+      router.push(`/missions/camera?exerciseId=${ch.exercise}&challengeId=${ch.id}&ranked=true`);
+    } else {
+      const res = logChallengeProgress(ch.id, ch.exercise === 'push_up' ? 10 : 1);
+      if (res.completedNow) {
+        setNotice(`Challenge completed! +${res.xpEarned} XP awarded.`);
+      } else {
+        setNotice(`Progress updated (${res.newCount}/${ch.targetCount || 1}).`);
+      }
+      setTimeout(() => setNotice(null), 3000);
+    }
   };
 
   const handleOpenLeaderboard = async (ch: Challenge) => {
@@ -48,144 +80,245 @@ export const ArenaView: React.FC = () => {
     await loadLeaderboard(ch.id);
   };
 
+  const incompleteActiveCount = challenges.filter((ch) => {
+    const cur = ch.participantProgress?.[userId] ?? 0;
+    return cur < (ch.targetCount ?? 1);
+  }).length;
+
   return (
-    <div className="w-full max-w-lg mx-auto pb-24 px-4 pt-4 select-none">
+    <div className="ar-container">
       {/* Hunter Status Banner */}
-      <div className="flex items-center justify-between p-3.5 bg-void-darker/90 border border-slate-700/80 rounded-2xl mb-4 shadow-md shadow-cyan-950/20">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-cyan-950/80 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold">
-            <Shield className="w-5 h-5" />
+      <div className="ar-banner">
+        <div className="ar-banner-left">
+          <div className="ar-shield-box">
+            <Shield size={16} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-black text-slate-100">{currentHunterName}</span>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 bg-cyan-950 text-cyan-300 border border-cyan-500/30 rounded">
-                Rank {user.rank}
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span className="ar-hunter-name">{currentHunterName}</span>
+              <span className="ar-rank-pill">{user.rank}-RANK</span>
             </div>
-            <div className="text-[10px] text-slate-400 font-mono">
-              Level {user.level} Hunter • {user.xp} Total XP
-            </div>
+            <div className="ar-subtext">Challenge Arena &amp; Guild</div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="ar-banner-actions">
           <button
-            onClick={() => setProfileModalOpen(true)}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-600 transition-colors"
+            type="button"
+            onClick={() => setRecapModalOpen(true)}
+            className="ar-btn-ghost"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#00f2ff', borderColor: 'rgba(0,242,255,0.35)' }}
           >
+            <BarChart2 size={14} />
+            <span>Recap</span>
+          </button>
+          <button type="button" onClick={() => setProfileModalOpen(true)} className="ar-btn-ghost">
             Edit
           </button>
           <div
-            className={`p-1.5 rounded-lg ${
-              isOnline ? 'text-emerald-400 bg-emerald-950/50' : 'text-slate-400 bg-slate-800/50'
-            }`}
-            title={isOnline ? 'Supabase Synchronized' : 'Offline Mode (Local Storage)'}
+            className={`ar-net-badge ${isOnline ? 'is-online' : ''}`}
+            title={isOnline ? 'Network Synchronized' : 'Offline Mode (Local Storage)'}
           >
-            {isOnline ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
+            {isOnline ? <Wifi size={16} /> : <WifiOff size={16} />}
           </div>
         </div>
       </div>
 
       {/* Arena SubNav Tabs */}
-      <div className="grid grid-cols-2 gap-2 mb-4">
+      <div className="ar-tabs ar-tabs-3">
         <button
-          onClick={() => setActiveTab('challenges')}
-          className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all border ${
-            activeTab === 'challenges'
-              ? 'bg-slate-900 border-cyan-400 text-cyan-300 shadow-sm shadow-cyan-950/30'
-              : 'bg-void-darker/60 border-slate-800 text-slate-400 hover:text-slate-200'
-          }`}
+          type="button"
+          onClick={() => setActiveTab('feed')}
+          className={`ar-tab ${activeTab === 'feed' ? 'is-active' : ''}`}
         >
-          <Swords className="w-4 h-4" />
-          Active Challenges ({challenges.length})
+          <Activity size={15} />
+          <span>Feed ({feedPosts.length})</span>
         </button>
-
         <button
-          onClick={() => setActiveTab('friends')}
-          className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all border ${
-            activeTab === 'friends'
-              ? 'bg-slate-900 border-cyan-400 text-cyan-300 shadow-sm shadow-cyan-950/30'
-              : 'bg-void-darker/60 border-slate-800 text-slate-400 hover:text-slate-200'
-          }`}
+          type="button"
+          onClick={() => setActiveTab('challenges')}
+          className={`ar-tab ${activeTab === 'challenges' ? 'is-active' : ''}`}
         >
-          <Users className="w-4 h-4" />
-          Guild Allies ({friends.length})
+          <Swords size={15} />
+          <span>Trials ({challenges.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('guilds')}
+          className={`ar-tab ${activeTab === 'guilds' ? 'is-active' : ''}`}
+        >
+          <Users size={15} />
+          <span>Guilds ({guilds.length})</span>
         </button>
       </div>
 
+      {notice && (
+        <div className="ar-reminder-bar" style={{ borderColor: 'rgba(0,242,255,0.4)', color: '#00f2ff', background: 'rgba(0,242,255,0.1)' }}>
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {/* Accountability Reminder */}
+      {activeTab === 'challenges' && incompleteActiveCount > 0 && (
+        <div className="ar-reminder-bar">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Bell size={14} /> Accountability check: {incompleteActiveCount} active challenge{incompleteActiveCount > 1 ? 's' : ''} waiting today
+          </span>
+        </div>
+      )}
+
       {/* Tab Content */}
-      {activeTab === 'challenges' ? (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
-              Combat Challenges
-            </div>
-            <button
-              onClick={() => setCreateModalOpen(true)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Issue Challenge
+      {activeTab === 'feed' ? (
+        <HunterFeedPanel
+          posts={feedPosts}
+          followingIds={followingIds}
+          currentUserId={userId}
+          currentHunterName={currentHunterName}
+          currentHunterRank={user.rank}
+          currentHunterLevel={user.level}
+          currentStreakDays={streakDays}
+          onPublishPost={publishFeedPost}
+          onToggleRespect={toggleRespect}
+          onAddComment={addFeedComment}
+          onToggleFollow={toggleFollowHunter}
+          onSharePost={(post: FeedPost) => {
+            setShareEvent({
+              id: `feed_${post.id}`,
+              type: post.type === 'pr' ? 'pr' : 'weekClear',
+              timestamp: new Date(post.createdAt).getTime() || Date.now(),
+              date: post.createdAt.slice(0, 10),
+              hunterName: post.authorName,
+              rank: post.authorRank,
+              level: post.authorLevel,
+              verification: post.verification,
+              streakDays: post.streakDays,
+              xpEarned: post.xpEarned,
+              payload:
+                post.type === 'pr'
+                  ? {
+                      exerciseId: post.id,
+                      exerciseName: post.title,
+                      weight: 0,
+                      reps: 1,
+                      isBodyweight: true,
+                    }
+                  : {
+                      weekNumber: 1,
+                      programName: post.title,
+                      totalXpEarned: post.xpEarned,
+                    },
+            });
+          }}
+        />
+      ) : activeTab === 'challenges' ? (
+        <>
+          <div className="ar-section-row">
+            <span className="ar-section-label">Active Trials &amp; Bets</span>
+            <button type="button" onClick={() => setCreateModalOpen(true)} className="ar-issue-btn">
+              <Plus size={14} />
+              <span>Issue Challenge</span>
             </button>
           </div>
 
           {challenges.length === 0 ? (
-            <div className="text-center p-8 bg-void-darker/50 border border-slate-800 rounded-xl text-xs text-slate-400 font-mono">
-              No active challenges yet. Issue a challenge to invite hunters!
+            <div className="ar-card" style={{ textAlign: 'center', padding: 24 }}>
+              <div className="ar-subtext">No active challenges yet. Issue a challenge to compete.</div>
             </div>
           ) : (
-            challenges.map((ch) => (
-              <div
-                key={ch.id}
-                className="p-4 rounded-xl bg-slate-900/70 border border-slate-800/80 space-y-3 hover:border-slate-700 transition-colors"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">
-                      {ch.exercise.toUpperCase()} • {ch.mode.toUpperCase()}
-                    </span>
-                    <h3 className="text-base font-bold text-slate-100 mt-1 capitalize">
-                      {ch.exercise.replace('_', ' ')} Arena Trial
-                    </h3>
+            challenges.map((ch) => {
+              const myCount = ch.participantProgress?.[userId] ?? 0;
+              const prog = calculateChallengeProgress(myCount, ch.targetCount);
+              const cameraMode = isCameraSupported(ch);
+              const daysLeft = Math.max(
+                1,
+                Math.ceil((new Date(ch.endsAt).getTime() - Date.now()) / 86400000)
+              );
+
+              return (
+                <div key={ch.id} className="ar-card">
+                  <div className="ar-card-head">
+                    <div>
+                      <span className="ar-cat-pill">
+                        {(ch.category || 'fitness').toUpperCase()} · {ch.mode.toUpperCase()}
+                      </span>
+                      <h3 className="ar-card-title">
+                        {ch.title || `${ch.exercise.replace('_', ' ')} Trial`}
+                      </h3>
+                    </div>
+                    <span className="ar-subtext">{daysLeft}d left</span>
                   </div>
 
-                  <span className="text-[11px] font-mono text-slate-400">
-                    {ch.durationSeconds}s limit
-                  </span>
-                </div>
+                  {ch.rules && <div className="ar-card-rules">{ch.rules}</div>}
 
-                <div className="flex items-center justify-between pt-1 border-t border-slate-800/60">
-                  <button
-                    onClick={() => handleOpenLeaderboard(ch)}
-                    className="flex items-center gap-1.5 text-xs font-mono text-slate-400 hover:text-cyan-300 transition-colors"
-                  >
-                    <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                    View Leaderboard
-                  </button>
+                  {ch.stake && (
+                    <div className="ar-stake-chip">
+                      <Gift size={13} />
+                      <span>Friendly bet: {ch.stake}</span>
+                    </div>
+                  )}
 
-                  <button
-                    onClick={() => handleStartChallenge(ch)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-sm shadow-cyan-500/20"
-                  >
-                    <Swords className="w-3.5 h-3.5" />
-                    Enter Trial
-                  </button>
+                  {ch.targetCount && (
+                    <div className="ar-progress-box">
+                      <div className="ar-progress-meta">
+                        <span>Your progress</span>
+                        <span>
+                          {prog.current} / {prog.target} ({prog.percent}%)
+                        </span>
+                      </div>
+                      <div className="ar-progress-track">
+                        <div className="ar-progress-fill" style={{ width: `${prog.percent}%` }} />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="ar-card-footer">
+                    <button type="button" onClick={() => handleOpenLeaderboard(ch)} className="ar-lb-btn">
+                      <Trophy size={14} />
+                      <span>Rankings</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleStartChallenge(ch)}
+                      className="ar-action-btn"
+                      style={prog.isCompleted ? { background: '#10b981' } : undefined}
+                    >
+                      {prog.isCompleted ? (
+                        <>
+                          <CheckCircle2 size={14} />
+                          <span>Completed</span>
+                        </>
+                      ) : cameraMode ? (
+                        <>
+                          <Swords size={14} />
+                          <span>Engage Optical</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={14} />
+                          <span>{ch.exercise === 'push_up' ? '+10 Reps' : '+1 Progress'}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
-        </div>
+        </>
       ) : (
-        <FriendsPanel
+        <GuildsPanel
+          guilds={guilds}
           friends={friends}
           pendingRequests={pendingRequests}
+          onCreateGuild={createGuild}
+          onJoinLeaveGuild={joinLeaveGuild}
+          onContributeGuild={contributeGuildProgress}
           onAddFriend={sendFriendRequest}
-          onRespond={respondToFriendRequest}
+          onRespondFriend={respondToFriendRequest}
         />
       )}
 
-      {/* Modals */}
       <HunterProfileModal
         isOpen={profileModalOpen}
         onClose={() => setProfileModalOpen(false)}
@@ -195,28 +328,51 @@ export const ArenaView: React.FC = () => {
         defaultRank={user.rank}
         onSave={(newName) => {
           setHunterProfile({
-            id: hunterProfile?.id || user.uid || 'guest_user',
+            ...hunterProfile,
+            id: user.uid,
             hunterName: newName,
             level: user.level,
             rank: user.rank,
             totalXp: user.xp,
           });
         }}
+        onSaveDetails={(details) => {
+          setHunterProfile({
+            id: user.uid,
+            hunterName: details.hunterName,
+            level: user.level,
+            rank: user.rank,
+            totalXp: user.xp,
+            specialty: details.specialty,
+            bio: details.bio,
+            isPublic: details.isPublic,
+          });
+        }}
+      />
+
+      <RecapModal isOpen={recapModalOpen} onClose={() => setRecapModalOpen(false)} />
+
+      <ShowcaseSheet
+        isOpen={Boolean(shareEvent)}
+        onClose={() => setShareEvent(null)}
+        event={shareEvent}
       />
 
       <CreateChallengeModal
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
-        creatorId={hunterProfile?.id || user.uid || 'guest_user'}
+        creatorId={userId}
         onCreate={createChallenge}
       />
 
-      <ChallengeLeaderboardModal
-        isOpen={Boolean(viewingLbChallenge)}
-        onClose={() => setViewingLbChallenge(null)}
-        challengeTitle={viewingLbChallenge?.exercise.replace('_', ' ') || 'Challenge'}
-        entries={viewingLbChallenge ? leaderboards[viewingLbChallenge.id] || [] : []}
-      />
+      {viewingLbChallenge && (
+        <ChallengeLeaderboardModal
+          isOpen={Boolean(viewingLbChallenge)}
+          onClose={() => setViewingLbChallenge(null)}
+          challengeTitle={viewingLbChallenge.title || `${viewingLbChallenge.exercise.replace('_', ' ').toUpperCase()} TRIAL`}
+          entries={leaderboards[viewingLbChallenge.id] || []}
+        />
+      )}
     </div>
   );
 };
