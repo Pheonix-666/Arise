@@ -15,6 +15,9 @@ export interface BottomSheetProps {
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+let openSheetCount = 0;
+let savedHtmlOverflow = '';
+
 export default function BottomSheet({
   isOpen,
   onClose,
@@ -25,6 +28,22 @@ export default function BottomSheet({
 }: BottomSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
+
+  // Lock background page scroll while any bottom sheet is open (supports stacked sheets)
+  useEffect(() => {
+    if (!isOpen) return;
+    openSheetCount += 1;
+    if (openSheetCount === 1) {
+      savedHtmlOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = 'hidden';
+    }
+    return () => {
+      openSheetCount = Math.max(0, openSheetCount - 1);
+      if (openSheetCount === 0) {
+        document.documentElement.style.overflow = savedHtmlOverflow;
+      }
+    };
+  }, [isOpen]);
 
   // Focus restoration & initial focus capture
   useEffect(() => {
